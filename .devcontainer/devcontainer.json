@@ -1,0 +1,32 @@
+{
+  "name": "MINERIOT Telemetry & NOC",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/python:1": {
+      "version": "3.12"
+    }
+  },
+  "forwardPorts": [8787, 3000],
+  "portsAttributes": {
+    "8787": {
+      "label": "MINERIOT Web App & Telemetry API",
+      "onAutoForward": "openBrowser"
+    },
+    "3000": {
+      "label": "MINERIOT Vite Dev Server",
+      "onAutoForward": "notify"
+    }
+  },
+  "postCreateCommand": "npm ci && npm --prefix telemetry-suite ci && (npx --prefix telemetry-suite playwright-core install chromium --with-deps || true) && npm run build",
+  "postStartCommand": "bash .devcontainer/start-codespace.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "ms-python.python",
+        "bradlc.vscode-tailwindcss",
+        "DanLambiase.lmstudio-copilot-provider"
+      ]
+    }
+  }
+}

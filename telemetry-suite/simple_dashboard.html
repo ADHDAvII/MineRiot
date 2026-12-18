@@ -1,0 +1,2241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Live Telemetry" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/jpeg" href="/mineriot-logo-hd.jpg?v=2.2.0" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <title>MINERIOT — AMOLED Live Telemetry</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --bg-grad: radial-gradient(circle at top right, #162238 0%, #0b0f17 55%);
+      --card: #131b29;
+      --card-2: #192438;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f3f6fc;
+      --muted: #93a1b8;
+      --green: #34d399;
+      --green-bg: rgba(52, 211, 153, 0.14);
+      --red: #f87171;
+      --red-bg: rgba(248, 113, 113, 0.14);
+      --blue: #60a5fa;
+      --blue-bg: rgba(96, 165, 250, 0.14);
+      --glass-blur: 0px;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --accent-ink: #ffffff;
+    }
+    body[data-theme="amoled"] {
+      --bg: #000000;
+      --bg-grad: radial-gradient(circle at 20% 0%, rgba(34, 211, 238, 0.08), transparent 45%), #000000;
+      --card: #05070b;
+      --card-2: #0a0e16;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #34d399;
+      --green-bg: rgba(52, 211, 153, 0.12);
+      --red: #f87171;
+      --red-bg: rgba(248, 113, 113, 0.12);
+      --blue: #22d3ee;
+      --blue-bg: rgba(34, 211, 238, 0.12);
+      --glass-blur: 0px;
+      --accent: #22d3ee;
+      --accent-hover: #06b6d4;
+      --accent-ink: #000000;
+    }
+    body[data-theme="light"] {
+      --bg: #eef3f9;
+      --bg-grad: radial-gradient(circle at top right, #dbeafe 0%, #eef3f9 55%);
+      --card: #ffffff;
+      --card-2: #f4f7fb;
+      --border: rgba(15, 23, 42, 0.1);
+      --text: #0f172a;
+      --muted: #475569;
+      --green: #059669;
+      --green-bg: rgba(5, 150, 105, 0.12);
+      --red: #dc2626;
+      --red-bg: rgba(220, 38, 38, 0.12);
+      --blue: #2563eb;
+      --blue-bg: rgba(37, 99, 235, 0.12);
+    }
+    body[data-theme="transparent"] {
+      --bg: #0c1424;
+      --bg-grad: radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.25), transparent 45%),
+                 radial-gradient(circle at 85% 15%, rgba(52, 211, 153, 0.22), transparent 45%),
+                 linear-gradient(135deg, #0b1220 0%, #16233a 100%);
+      --card: rgba(255, 255, 255, var(--glass-alpha, 0.1));
+      --card-2: rgba(255, 255, 255, calc(var(--glass-alpha, 0.1) * 0.72));
+      --border: rgba(255, 255, 255, 0.22);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --glass-blur: 18px;
+    }
+    body[data-accent="emerald"] { --accent: #10b981; --accent-hover: #059669; }
+    body[data-accent="ocean"] { --accent: #3b82f6; --accent-hover: #2563eb; --blue: #38bdf8; --blue-bg: rgba(56, 189, 248, 0.16); }
+    body[data-accent="sunset"] { --accent: #f59e0b; --accent-hover: #d97706; --blue: #fbbf24; --blue-bg: rgba(251, 191, 36, 0.16); }
+    body[data-accent="violet"] { --accent: #8b5cf6; --accent-hover: #7c3aed; --blue: #c084fc; --blue-bg: rgba(192, 132, 252, 0.16); }
+    /* Signature AMOLED Titanium + Cyan/Copper highlight system */
+    body[data-theme="amoled"][data-accent] {
+      --accent: #22d3ee;
+      --accent-hover: #06b6d4;
+      --accent-2: #e08b4f;
+      --accent-rgb: 34, 211, 238;
+      --accent-ink: #020617;
+      --bg-grad: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(34, 211, 238, 0.12), transparent 65%), #000000;
+      --blue: #38bdf8;
+      --blue-bg: rgba(34, 211, 238, 0.14);
+    }
+    body[data-theme="dark"][data-accent="ocean"] { --bg-grad: radial-gradient(circle at top right, #0f294a 0%, #08101d 55%); }
+    body[data-theme="dark"][data-accent="sunset"] { --bg-grad: radial-gradient(circle at top right, #3a2010 0%, #0f0d12 55%); }
+    body[data-theme="dark"][data-accent="violet"] { --bg-grad: radial-gradient(circle at top right, #2e1646 0%, #0c0a16 55%); }
+    body[data-theme="transparent"][data-accent="ocean"] {
+      --bg-grad: radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.34), transparent 48%),
+                 radial-gradient(circle at 80% 15%, rgba(14, 165, 233, 0.28), transparent 45%),
+                 linear-gradient(135deg, #071226 0%, #0f2342 100%);
+    }
+    body[data-theme="transparent"][data-accent="sunset"] {
+      --bg-grad: radial-gradient(circle at 20% 20%, rgba(245, 158, 11, 0.32), transparent 48%),
+                 radial-gradient(circle at 80% 15%, rgba(244, 63, 94, 0.24), transparent 45%),
+                 linear-gradient(135deg, #1b110d 0%, #2d1812 100%);
+    }
+    body[data-theme="transparent"][data-accent="violet"] {
+      --bg-grad: radial-gradient(circle at 20% 20%, rgba(168, 85, 247, 0.34), transparent 48%),
+                 radial-gradient(circle at 80% 15%, rgba(236, 72, 153, 0.24), transparent 45%),
+                 linear-gradient(135deg, #120b24 0%, #241342 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+    body {
+      margin: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-grad);
+      color: var(--text);
+      min-height: 100vh;
+      min-height: 100dvh;
+      overscroll-behavior-y: contain;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+    .topbar, .widget, .ticker-card, .coin-card, .kv-item, .modal, .accordion-card, .billing-card, .mobile-dock {
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+    }
+    .wrap {
+      width: 100%;
+      max-width: 1260px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    /* Sticky Glassmorphic Topbar */
+    .topbar {
+      position: sticky;
+      top: max(8px, env(safe-area-inset-top));
+      z-index: 25;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 9px 14px;
+      background: rgba(8, 12, 19, 0.84);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(var(--accent-rgb, 34, 211, 238), 0.22);
+      border-radius: 15px;
+      box-shadow: 0 10px 30px -16px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    body[data-theme="light"] .topbar {
+      background: rgba(255, 255, 255, 0.88);
+      border-color: rgba(15, 23, 42, 0.12);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-logo-img {
+      width: 38px; height: 38px; border-radius: 10px;
+      border: 1px solid rgba(var(--accent-rgb, 34, 211, 238), 0.48);
+      object-fit: cover; flex-shrink: 0;
+      box-shadow: 0 0 16px -4px rgba(var(--accent-rgb, 34, 211, 238), 0.45);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .brand:hover .brand-logo-img { transform: scale(1.06) rotate(-1.5deg); }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+      box-shadow: 0 0 10px var(--green); animation: pulse 2s infinite; flex-shrink: 0;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.88); } }
+    .brand h1 { font-size: 14.5px; margin: 0; font-weight: 800; letter-spacing: 0.03em; }
+    .sub { font-size: 11px; color: var(--muted); }
+    .controls { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+
+    /* Interactive Tabs & Tactile Controls */
+    .tabs { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+    .tab-btn {
+      position: relative; overflow: hidden;
+      padding: 6px 12px; font-size: 11.5px; line-height: 1.35; border-radius: 999px;
+      background: var(--card-2); color: var(--muted); border: 1px solid var(--border);
+      font-weight: 600; cursor: pointer; touch-action: manipulation;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .tab-btn:hover {
+      color: var(--text);
+      border-color: rgba(var(--accent-rgb, 34, 211, 238), 0.45);
+      transform: translateY(-1px);
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--accent), #06b6d4);
+      color: var(--accent-ink); border-color: var(--accent);
+      box-shadow: 0 6px 18px -6px rgba(var(--accent-rgb, 34, 211, 238), 0.65);
+    }
+
+    select, button, input {
+      font: inherit; font-size: 12px; color: var(--text); background: var(--card-2);
+      border: 1px solid var(--border); border-radius: 10px; padding: 7px 11px;
+    }
+    button {
+      position: relative; overflow: hidden;
+      cursor: pointer; font-weight: 600; touch-action: manipulation;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, opacity 0.18s ease;
+    }
+    @media (hover: hover) {
+      button:not(:disabled):hover {
+        border-color: rgba(var(--accent-rgb, 34, 211, 238), 0.5);
+        transform: translateY(-1px);
+      }
+    }
+    button:not(:disabled):active { transform: scale(0.965) translateY(0); }
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), #0ea5e9);
+      border-color: var(--accent); color: var(--accent-ink); font-weight: 700;
+      box-shadow: 0 6px 18px -6px rgba(var(--accent-rgb, 34, 211, 238), 0.55);
+    }
+    button.primary:hover:not(:disabled) {
+      box-shadow: 0 10px 24px -6px rgba(var(--accent-rgb, 34, 211, 238), 0.72);
+      transform: translateY(-1.5px);
+    }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .icon-btn {
+      min-width: 34px; min-height: 34px; padding: 5px 10px; font-size: 13px; line-height: 1.2; border-radius: 10px;
+      background: var(--card-2); border: 1px solid var(--border); color: var(--text);
+      display: inline-grid; place-items: center;
+    }
+
+    /* Ripple Burst on Pointer Down */
+    .mr-ripple {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(var(--accent-rgb, 34, 211, 238), 0.48) 0%, rgba(255, 255, 255, 0) 72%);
+      transform: scale(0);
+      animation: mrRipple 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      pointer-events: none;
+    }
+    @keyframes mrRipple {
+      to { transform: scale(2.8); opacity: 0; }
+    }
+    @keyframes mrCardEnter {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes mrModalPop {
+      from { opacity: 0; transform: translateY(12px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-in .widget,
+    .animate-in .billing-card,
+    .animate-in .coin-card,
+    .animate-in .ticker-card {
+      animation: mrCardEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    .widget {
+      position: relative;
+      background: var(--card); border: 1px solid var(--border); border-radius: 15px;
+      padding: 13px 15px; display: flex; flex-direction: column; gap: 10px;
+      transition: border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    @media (hover: hover) {
+      .widget:hover { border-color: rgba(var(--accent-rgb, 34, 211, 238), 0.25); }
+    }
+
+    /* Interactive Card Spotlight & Spring Feedback */
+    .ticker-card, .coin-card, .billing-card {
+      position: relative;
+      overflow: hidden;
+      --mx: 50%;
+      --my: 50%;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+      touch-action: manipulation;
+    }
+    .ticker-card::before, .coin-card::before, .billing-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(240px circle at var(--mx) var(--my), rgba(var(--accent-rgb, 34, 211, 238), 0.14), transparent 70%);
+      opacity: 0;
+      transition: opacity 0.24s ease;
+      pointer-events: none;
+    }
+    @media (hover: hover) {
+      .ticker-card:hover::before, .coin-card:hover::before, .billing-card:hover::before {
+        opacity: 1;
+      }
+      .ticker-card:hover, .coin-card:hover, .billing-card:hover {
+        transform: translateY(-2.5px);
+        border-color: rgba(var(--accent-rgb, 34, 211, 238), 0.48);
+        box-shadow: 0 12px 26px -14px rgba(var(--accent-rgb, 34, 211, 238), 0.42);
+      }
+    }
+    .ticker-card:active, .coin-card:active, .billing-card:active {
+      transform: scale(0.985);
+    }
+    .widget-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .widget-title {
+      font-size: 11.5px; font-weight: 700; margin: 0; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.45px;
+    }
+    .pill {
+      font-size: 10px; font-weight: 650; padding: 2px 7px; border-radius: 999px;
+      background: var(--blue-bg); color: var(--blue); white-space: nowrap;
+    }
+    .pill.ok { background: var(--green-bg); color: var(--green); }
+    .pill.err { background: var(--red-bg); color: var(--red); }
+
+    /* Minimal Crypto Ticker Grid */
+    .ticker-grid {
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px;
+    }
+    .ticker-card {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 7px 9px; display: flex; flex-direction: column; gap: 2px; cursor: pointer;
+    }
+    .ticker-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .ticker-sym { font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: 0.3px; }
+    .ticker-price { font-size: 15px; font-weight: 700; line-height: 1.2; }
+    .delta { font-size: 10.5px; font-weight: 650; }
+    .up { color: var(--green); }
+    .down { color: var(--red); }
+
+    /* Minimal Hardware Card Grid */
+    .coin-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px;
+    }
+    .coin-card {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 11px;
+      padding: 9px 11px; display: flex; flex-direction: column; gap: 4px; cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .coin-card:hover { border-color: var(--accent); }
+    .coin-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .coin-name { font-size: 13.5px; font-weight: 700; word-break: break-word; }
+    .profit-val { font-size: 15.5px; font-weight: 750; white-space: nowrap; }
+    .coin-subline {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-size: 11px; color: var(--muted);
+    }
+    .expand-hint { font-size: 10.5px; color: var(--muted); flex-shrink: 0; }
+    .details-drawer {
+      display: none; margin-top: 5px; padding-top: 7px;
+      border-top: 1px solid var(--border); font-size: 11px; color: var(--muted);
+      flex-direction: column; gap: 4px;
+    }
+    .coin-card.expanded .details-drawer { display: flex; }
+    .detail-row { display: flex; justify-content: space-between; gap: 8px; }
+    .detail-k { color: var(--muted); }
+    .detail-v { color: var(--text); text-align: right; font-weight: 500; }
+
+    /* Expandable Section Accordion (MINERIOT Git & ZIP) */
+    .accordion-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 13px;
+      overflow: hidden;
+    }
+    .accordion-header {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 10px 13px; background: transparent; border: none;
+      color: var(--text); text-align: left; cursor: pointer; border-radius: 0;
+    }
+    .accordion-header:hover { background: var(--card-2); opacity: 1; }
+    .accordion-title { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+    .accordion-meta { font-size: 11px; color: var(--muted); font-weight: 500; }
+    .accordion-body {
+      display: none; padding: 0 13px 12px 13px; flex-direction: column; gap: 9px;
+      border-top: 1px solid var(--border); padding-top: 10px;
+    }
+    .accordion-card.expanded .accordion-body { display: flex; }
+
+    .kv-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 7px; }
+    .kv-item { background: var(--card-2); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; }
+    .kv-label { font-size: 10px; color: var(--muted); text-transform: uppercase; margin-bottom: 2px; }
+    .kv-val { font-size: 12.5px; font-weight: 600; word-break: break-word; }
+
+    .footer {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; font-size: 10.5px; color: var(--muted); padding: 2px 4px;
+    }
+    @media (max-width: 980px) {
+      .ticker-grid { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+      .coin-grid { grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); }
+    }
+
+    /* Modals (Settings + Add URL) */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); display: none;
+      align-items: center; justify-content: center; padding: 14px; z-index: 30;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 460px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 13px;
+      max-height: 88dvh; overflow-y: auto;
+      animation: mrModalPop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; }
+    .modal h2 { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .modal label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+    .setting-group { display: flex; flex-direction: column; gap: 6px; }
+    .setting-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .mode-pill {
+      padding: 5px 10px; font-size: 11.5px; border-radius: 999px;
+      background: var(--card-2); color: var(--muted); border: 1px solid var(--border);
+    }
+    .mode-pill.active {
+      background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
+    }
+    .swatches { display: flex; align-items: center; gap: 8px; }
+    .swatch {
+      width: 24px; height: 24px; border-radius: 50%; padding: 0; border: 2px solid var(--border);
+    }
+    .swatch.active { border-color: var(--text); transform: scale(1.14); }
+    .del-btn { padding: 3px 8px; font-size: 11px; background: transparent; color: var(--muted); }
+    .del-btn:hover { color: var(--red); background: var(--red-bg); }
+    body[data-platform="ios"] .android-only { display: none !important; }
+    body[data-platform="android"] #iosHintRow { display: none !important; }
+
+    /* Modern Filter & Stripe Billing UI */
+    .filter-input {
+      height: 30px; min-width: 150px; max-width: 210px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--card-2); color: var(--text); font-size: 11.5px;
+    }
+    .filter-input:focus { outline: none; border-color: var(--accent); }
+    .billing-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .billing-card {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .billing-card.is-popular {
+      border-color: var(--accent);
+      background: linear-gradient(165deg, rgba(34, 211, 238, 0.08), var(--card-2) 55%);
+      box-shadow: 0 12px 30px -14px rgba(34, 211, 238, 0.42);
+    }
+    .billing-price { font-size: 26px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+    .billing-price span { font-size: 12px; font-weight: 500; color: var(--muted); }
+    .billing-feats { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); flex: 1; }
+    .billing-feats li { display: flex; align-items: flex-start; gap: 7px; }
+    .billing-mount { margin-top: 12px; border-radius: 12px; overflow: hidden; }
+    .billing-msg { padding: 10px 13px; border-radius: 10px; font-size: 12px; margin-bottom: 10px; }
+    .billing-msg.is-err { background: var(--red-bg); color: var(--red); border: 1px solid rgba(248,113,113,0.4); }
+    .billing-msg.is-ok { background: var(--green-bg); color: var(--green); border: 1px solid rgba(52,211,153,0.4); }
+
+    /* Hero Banner Responsive Frame */
+    .hero-banner-wrap {
+      padding: 6px;
+      background: #000000;
+      border-color: rgba(34, 211, 238, 0.28);
+      overflow: hidden;
+    }
+    .hero-banner-img {
+      width: 100%;
+      height: clamp(82px, 14vw, 152px);
+      object-fit: cover;
+      object-position: center;
+      border-radius: 11px;
+      display: block;
+    }
+
+    /* Platform-Independent Floating Bottom Dock (Android / iOS / Touch Phones) */
+    .mobile-dock {
+      display: none;
+    }
+    @media (max-width: 1024px) {
+      .billing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      body {
+        padding-bottom: calc(82px + env(safe-area-inset-bottom));
+      }
+      .topbar { padding: 8px 11px; gap: 8px; }
+      #viewTabs { display: none; }
+      .controls { flex: 1 1 100%; justify-content: space-between; }
+      .filter-input { flex: 1 1 auto; max-width: none; min-height: 40px; font-size: 13px; }
+      .icon-btn { min-width: 42px; min-height: 42px; font-size: 15px; }
+      .billing-grid { grid-template-columns: 1fr; }
+      .tab-btn, button.primary, .billing-card button { min-height: 44px; }
+      .mobile-dock {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 4px;
+        position: fixed;
+        left: max(10px, env(safe-area-inset-left));
+        right: max(10px, env(safe-area-inset-right));
+        bottom: max(10px, env(safe-area-inset-bottom));
+        z-index: 40;
+        padding: 6px;
+        border-radius: 18px;
+        background: rgba(6, 10, 16, 0.9);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(var(--accent-rgb, 34, 211, 238), 0.3);
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.78);
+      }
+      body[data-theme="light"] .mobile-dock {
+        background: rgba(255, 255, 255, 0.92);
+        border-color: rgba(15, 23, 42, 0.14);
+      }
+      .dock-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        min-height: 48px;
+        padding: 5px 2px;
+        border: 1px solid transparent;
+        border-radius: 12px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 600;
+      }
+      .dock-btn-icon { font-size: 15px; line-height: 1; transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+      .dock-btn.active {
+        background: rgba(var(--accent-rgb, 34, 211, 238), 0.16);
+        border-color: rgba(var(--accent-rgb, 34, 211, 238), 0.4);
+        color: var(--accent);
+      }
+      .dock-btn.active .dock-btn-icon { transform: translateY(-1px) scale(1.12); }
+    }
+    /* Top Animated Refresh Bar */
+    .top-sync-bar {
+      position: fixed; top: 0; left: 0; right: 0; height: 2.5px; z-index: 90;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+      background: linear-gradient(90deg, transparent, var(--accent), #e08b4f, var(--accent), transparent);
+      background-size: 200% 100%;
+    }
+    .top-sync-bar.is-syncing {
+      opacity: 1;
+      animation: mrSyncSweep 1.15s linear infinite;
+    }
+    @keyframes mrSyncSweep {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    .refresh-icon-spin.is-spinning {
+      display: inline-block;
+      animation: mrSpin 0.85s linear infinite;
+    }
+    @keyframes mrSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Clickable Brand Logo Button + Hamburger Drawer */
+    .brand-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .brand-home-btn {
+      display: flex; align-items: center; gap: 10px; padding: 3px 6px 3px 3px;
+      border-radius: 12px; border: 1px solid transparent; background: transparent;
+      color: var(--text); text-align: left;
+    }
+    .brand-home-btn:hover {
+      background: rgba(var(--accent-rgb, 34, 211, 238), 0.08);
+      border-color: rgba(var(--accent-rgb, 34, 211, 238), 0.25);
+    }
+    .hamburger-btn {
+      width: 38px; height: 38px; border-radius: 10px; padding: 0;
+      display: inline-grid; place-items: center; font-size: 17px;
+      background: var(--card-2); border: 1px solid var(--border); color: var(--text);
+    }
+    .dot.is-syncing {
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      animation: pulse 0.7s infinite;
+    }
+
+    /* Slide-Out Hamburger Navigation Drawer */
+    .drawer-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      opacity: 0; pointer-events: none; transition: opacity 0.22s ease;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .nav-drawer {
+      position: fixed; top: 0; bottom: 0; left: 0; z-index: 65;
+      width: min(310px, 86vw);
+      background: var(--card);
+      border-right: 1px solid rgba(var(--accent-rgb, 34, 211, 238), 0.28);
+      padding: max(16px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; gap: 14px;
+      transform: translateX(-104%);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 18px 0 50px rgba(0, 0, 0, 0.75);
+      overflow-y: auto;
+    }
+    .nav-drawer.open { transform: translateX(0); }
+    .drawer-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .drawer-nav { display: flex; flex-direction: column; gap: 5px; }
+    .drawer-item {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 12px; border-radius: 12px; background: transparent;
+      border: 1px solid transparent; color: var(--muted); text-align: left; font-size: 13px;
+    }
+    .drawer-item:hover { background: var(--card-2); color: var(--text); }
+    .drawer-item.active {
+      background: rgba(var(--accent-rgb, 34, 211, 238), 0.14);
+      border-color: rgba(var(--accent-rgb, 34, 211, 238), 0.4);
+      color: var(--accent);
+    }
+    .drawer-section-label {
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--muted); padding: 6px 8px 2px;
+    }
+
+    /* Account & SSO Portal */
+    .account-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+    .sso-btn {
+      width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;
+      padding: 11px 14px; border-radius: 11px; font-size: 13px; font-weight: 700;
+      background: #ffffff; color: #0f172a; border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    body[data-theme="light"] .sso-btn { border-color: rgba(15, 23, 42, 0.16); background: #f8fafc; }
+    .auth-mode-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+    .form-stack { display: flex; flex-direction: column; gap: 9px; }
+    .form-stack input, .form-stack select { width: 100%; padding: 9px 11px; }
+    .role-badge {
+      display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+      font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+      background: rgba(var(--accent-rgb, 34, 211, 238), 0.14); color: var(--accent);
+      border: 1px solid rgba(var(--accent-rgb, 34, 211, 238), 0.35);
+    }
+
+    /* Commercial Settings Cards (NiceHash / PayPal layout) */
+    .settings-card-list { display: flex; flex-direction: column; gap: 10px; }
+    .settings-card {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 13px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .settings-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .toggle-switch {
+      width: 44px; height: 24px; border-radius: 999px; padding: 2px;
+      background: var(--border); border: 1px solid var(--border);
+      display: inline-flex; align-items: center; transition: background 0.2s ease;
+    }
+    .toggle-switch::after {
+      content: ""; width: 18px; height: 18px; border-radius: 50%; background: #ffffff;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .toggle-switch.on { background: var(--accent); border-color: var(--accent); }
+    .toggle-switch.on::after { transform: translateX(20px); background: var(--accent-ink); }
+    .feed-divider {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 4px 2px 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-sync-bar" id="topSyncBar" aria-hidden="true"></div>
+
+  <!-- Slide-out Hamburger Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="nav-drawer" id="navDrawer" aria-label="Primary navigation menu" aria-hidden="true">
+    <div class="drawer-head">
+      <div style="display:flex;align-items:center;gap:9px;">
+        <img src="/mineriot-logo-hd.jpg?v=2.2.0" alt="MINERIOT" class="brand-logo-img" style="width:32px;height:32px;" />
+        <div>
+          <strong style="font-size:13.5px;display:block;">MINERIOT</strong>
+          <span class="sub" id="drawerUserLabel">Guest Workspace</span>
+        </div>
+      </div>
+      <button type="button" class="icon-btn" id="closeDrawerBtn" aria-label="Close navigation menu">✕</button>
+    </div>
+
+    <div class="drawer-section-label">Workspace Views</div>
+    <nav class="drawer-nav" id="drawerNav">
+      <button type="button" class="drawer-item active" data-tab="all"><span>◉ Live Feed &amp; Stream</span><span class="sub">All</span></button>
+      <button type="button" class="drawer-item" data-tab="asic"><span>⚡ ASIC Profitability</span><span class="sub">Hardware</span></button>
+      <button type="button" class="drawer-item" data-tab="gpu"><span>▦ GPU Benchmarks</span><span class="sub">Rigs</span></button>
+      <button type="button" class="drawer-item" data-tab="billing"><span>◈ Plans &amp; Stripe Billing</span><span class="sub">Pro</span></button>
+      <button type="button" class="drawer-item" data-tab="account"><span>👤 Account &amp; SSO</span><span class="sub">Users / Admin</span></button>
+    </nav>
+
+    <div class="drawer-section-label">Quick Actions</div>
+    <div class="drawer-nav">
+      <button type="button" class="drawer-item" id="drawerSettingsBtn"><span>⚙️ Preferences &amp; Currency</span><span class="sub">Settings</span></button>
+      <button type="button" class="drawer-item" id="drawerRefreshBtn"><span>↻ Sync Telemetry</span><span class="sub">Live</span></button>
+      <button type="button" class="drawer-item" id="drawerThemeBtn"><span>🌓 Switch Appearance</span><span class="sub">Theme</span></button>
+    </div>
+  </aside>
+
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand-left">
+        <button type="button" class="hamburger-btn" id="hamburgerBtn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="navDrawer">☰</button>
+        <button type="button" class="brand-home-btn" id="brandHomeBtn" aria-label="MINERIOT Home Feed">
+          <img src="/mineriot-logo-hd.jpg?v=2.2.0" alt="MINERIOT" class="brand-logo-img" />
+          <span class="dot" id="liveDot"></span>
+          <div>
+            <h1 style="font-size:14.5px;margin:0;font-weight:800;letter-spacing:0.03em;">MINERIOT</h1>
+            <div class="sub" id="statusLine">BLOCKCHAIN • DATA • AUTOMATION</div>
+          </div>
+        </button>
+      </div>
+      <div class="controls">
+        <input id="searchFilterInput" class="filter-input" type="search" placeholder="Filter coins / ASICs..." aria-label="Filter telemetry cards" />
+        <div class="tabs" id="viewTabs">
+          <button type="button" class="tab-btn active" data-tab="all">Feed</button>
+          <button type="button" class="tab-btn" data-tab="asic">ASICs</button>
+          <button type="button" class="tab-btn" data-tab="gpu">GPUs</button>
+          <button type="button" class="tab-btn" data-tab="billing">Plans</button>
+          <button type="button" class="tab-btn" data-tab="account">Account</button>
+        </div>
+        <button type="button" class="icon-btn" id="quickThemeBtn" title="Switch AMOLED / Dark / Light theme" aria-label="Cycle theme">🌓</button>
+        <button type="button" class="icon-btn" id="refreshBtn" title="Sync telemetry" aria-label="Sync telemetry"><span id="refreshSpinner" class="refresh-icon-spin">↻</span></button>
+        <button type="button" class="icon-btn" id="settingsBtn" title="Settings" aria-label="Open settings">⚙️</button>
+      </div>
+    </header>
+
+    <section class="widget hero-banner-wrap">
+      <img src="/mineriot-banner-hd.jpg?v=2.2.0" alt="MINERIOT — Blockchain · Data · Automation" class="hero-banner-img" />
+    </section>
+
+    <main id="widgetsRoot" class="wrap animate-in"></main>
+
+    <footer class="footer">
+      <span id="lanInfo">MINERIOT Live Telemetry</span>
+      <span id="updatedAt">—</span>
+    </footer>
+  </div>
+
+  <!-- Android / iOS / Mobile Touch Floating Dock -->
+  <nav class="mobile-dock" id="mobileDock" aria-label="Mobile quick navigation">
+    <button type="button" class="dock-btn active" data-tab="all">
+      <span class="dock-btn-icon" aria-hidden="true">◉</span>
+      <span>Feed</span>
+    </button>
+    <button type="button" class="dock-btn" data-tab="asic">
+      <span class="dock-btn-icon" aria-hidden="true">⚡</span>
+      <span>ASICs</span>
+    </button>
+    <button type="button" class="dock-btn" data-tab="gpu">
+      <span class="dock-btn-icon" aria-hidden="true">▦</span>
+      <span>GPUs</span>
+    </button>
+    <button type="button" class="dock-btn" data-tab="billing">
+      <span class="dock-btn-icon" aria-hidden="true">◈</span>
+      <span>Plans</span>
+    </button>
+    <button type="button" class="dock-btn" data-tab="account">
+      <span class="dock-btn-icon" aria-hidden="true">👤</span>
+      <span>Account</span>
+    </button>
+  </nav>
+
+  <!-- Modern Commercial Settings Modal (NiceHash / PayPal Style Essentials) -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>⚙️ App Preferences</h2>
+        <button type="button" id="closeSettingsBtn" style="padding:4px 9px;font-size:12px;">✕</button>
+      </div>
+
+      <div class="settings-card-list">
+        <div class="settings-card">
+          <div class="setting-label">Account &amp; Security</div>
+          <div class="settings-row">
+            <div>
+              <strong style="font-size:13px;" id="settingsAccountTitle">Not Signed In</strong>
+              <div class="sub" id="settingsAccountSub">Connect via Google SSO or Password</div>
+            </div>
+            <button type="button" class="primary" id="settingsOpenAccountBtn">Manage</button>
+          </div>
+          <div class="settings-row" style="border-top:1px solid var(--border);padding-top:9px;">
+            <div>
+              <strong style="font-size:12.5px;">Subscriptions &amp; Receipts</strong>
+              <div class="sub">Stripe Embedded Billing</div>
+            </div>
+            <button type="button" id="settingsOpenBillingBtn">Open Plans</button>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <div class="setting-label">Display &amp; Currency</div>
+          <div class="settings-row">
+            <span style="font-size:12.5px;font-weight:600;">Fiat Currency</span>
+            <div class="pill-row" id="currencyButtons">
+              <button type="button" class="mode-pill active" data-currency="USD">USD ($)</button>
+              <button type="button" class="mode-pill" data-currency="INR">INR (₹)</button>
+            </div>
+          </div>
+          <div class="setting-label" style="margin-top:4px;">Theme Mode</div>
+          <div class="pill-row" id="themeButtons">
+            <button type="button" class="mode-pill" data-theme="amoled">AMOLED</button>
+            <button type="button" class="mode-pill" data-theme="dark">Dark</button>
+            <button type="button" class="mode-pill" data-theme="light">Light</button>
+            <button type="button" class="mode-pill" data-theme="transparent">Glass</button>
+          </div>
+          <div class="setting-group" id="alphaGroup" style="display:none;">
+            <div class="setting-label">Glass Transparency (<span id="alphaValLabel">12%</span>)</div>
+            <input id="alphaSlider" type="range" min="5" max="35" value="12" style="width:100%;padding:0;" />
+          </div>
+          <div class="settings-row" style="margin-top:2px;">
+            <span style="font-size:12.5px;font-weight:600;">Accent Highlight</span>
+            <div class="swatches" id="accentSwatches">
+              <button type="button" class="swatch" data-accent="ocean" style="background:#22d3ee" title="Cyan"></button>
+              <button type="button" class="swatch" data-accent="emerald" style="background:#10b981" title="Emerald"></button>
+              <button type="button" class="swatch" data-accent="sunset" style="background:#f59e0b" title="Copper Amber"></button>
+              <button type="button" class="swatch" data-accent="violet" style="background:#8b5cf6" title="Violet"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <div class="setting-label">Telemetry &amp; Notifications</div>
+          <div class="settings-row">
+            <div>
+              <strong style="font-size:12.5px;">Sync Cadence</strong>
+              <div class="sub">Background live feed interval</div>
+            </div>
+            <select id="intervalSelect" aria-label="Sync cadence">
+              <option value="15">15 sec</option>
+              <option value="30">30 sec</option>
+              <option value="60" selected>1 min</option>
+              <option value="120">2 min</option>
+              <option value="300">5 min</option>
+            </select>
+          </div>
+          <div class="settings-row">
+            <span style="font-size:12.5px;">Price Volatility Alerts</span>
+            <button type="button" class="toggle-switch on" id="prefPriceAlerts" role="switch" aria-checked="true" aria-label="Toggle price alerts"></button>
+          </div>
+          <div class="settings-row">
+            <span style="font-size:12.5px;">Thermal &amp; Offline Warnings</span>
+            <button type="button" class="toggle-switch on" id="prefThermalAlerts" role="switch" aria-checked="true" aria-label="Toggle thermal alerts"></button>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <div class="setting-label">Mobile &amp; Platform Companion</div>
+          <div class="pill-row">
+            <a id="apkDownloadLink" class="android-only" data-href-path="/apk" href="/apk" download="ASIC-Telemetry-Android16.apk" style="text-decoration:none"><button type="button">📱 Android App</button></a>
+            <a id="readmeDownloadLink" href="/readme" download="README.md" style="text-decoration:none"><button type="button">📄 Help Guide</button></a>
+          </div>
+          <div class="sub" id="iosHintRow">iPhone / iPad: Safari → Share (↑) → <b>Add to Home Screen</b> for full-screen AMOLED mode.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const root = document.getElementById("widgetsRoot");
+    const statusLine = document.getElementById("statusLine");
+    const updatedAtEl = document.getElementById("updatedAt");
+    const lanInfoEl = document.getElementById("lanInfo");
+    const intervalSelect = document.getElementById("intervalSelect");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const refreshSpinner = document.getElementById("refreshSpinner");
+    const topSyncBar = document.getElementById("topSyncBar");
+    const liveDot = document.getElementById("liveDot");
+    const settingsModal = document.getElementById("settingsModal");
+    const navDrawer = document.getElementById("navDrawer");
+    const drawerBackdrop = document.getElementById("drawerBackdrop");
+    const hamburgerBtn = document.getElementById("hamburgerBtn");
+
+    const API_BASE = location.protocol === "file:" ? "http://127.0.0.1:8787" : "";
+    let lastState = null;
+    let activeTab = "all";
+    let searchFilter = "";
+    const expandedKeys = new Set();
+    let showAllCoins = false;
+    let stripeConfig = null;
+    let stripeSubscription = null;
+    let stripeFeedback = null;
+    let stripeActivePlanId = null;
+    let stripeCheckoutUnmount = null;
+    let authStatus = { iamEnabled: true, hasAdmin: false, demoEnabled: false, currentUser: null, sso: { googleEnabled: false, googleClientId: "" } };
+    let authMode = "login";
+    let authMsg = null;
+    let adminOverview = null;
+    let displayCurrency = localStorage.getItem("mineriot_currency") || "USD";
+    let scrollSpyObserver = null;
+    let isProgrammaticScroll = false;
+
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;")
+        .replace(/\\/g, "&#92;");
+    }
+
+    function safeExternalUrl(raw) {
+      try {
+        const parsed = new URL(String(raw || ""), location.origin);
+        return (parsed.protocol === "https:" || parsed.protocol === "http:") ? parsed.href : "#";
+      } catch {
+        return "#";
+      }
+    }
+
+    function shortHardwareName(name) {
+      return String(name || "")
+        .replace(/^Bitmain\s+/i, "")
+        .replace(/^GeForce\s+/i, "")
+        .replace(/^Radeon\s+/i, "")
+        .replace(/\s+\(\*\)/g, "")
+        .replace(/\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4}$/i, "")
+        .trim();
+    }
+
+    function shortSpec(hashrate) {
+      return String(hashrate || "")
+        .replace(/\s+@\s+/g, " · ")
+        .replace(/\s+(?:Equihash|RandomX|Scrypt|Pearl).*$/i, "")
+        .trim();
+    }
+
+    function parseWhatToMineTickersClient(rawTickers) {
+      return (rawTickers || []).map((line) => {
+        const m = String(line).trim().match(/^([A-Za-z0-9]+):\s+(\$[^\s]+)\s+([^\s]+)$/);
+        return m ? { symbol: m[1], price: m[2], change: m[3] } : null;
+      }).filter(Boolean);
+    }
+
+    function parseWhatToMineAsicsClient(data) {
+      const rawRows = data && (data.filtered_asics || data.top_5_asics);
+      if (!Array.isArray(rawRows)) return null;
+      const tickers = parseWhatToMineTickersClient(data.tickers);
+      const asics = rawRows.map((row) => {
+        const parts = String(row).split("|").map((p) => p.trim());
+        const topRev = parts[5] || "";
+        const topProfit = parts[6] || topRev;
+        const pairs = topProfit.match(/[A-Za-z0-9.\-]+(?:\s+[A-Za-z0-9.\-]+)?\s+\$[-0-9.,]+/g) || [];
+        return {
+          model: parts[0] || "ASIC",
+          hashrate: parts[1] || "",
+          efficiency: parts[2] || "",
+          revenue: parts[3] || "—",
+          profit: parts[4] || "—",
+          top_coin: pairs.slice(0, 1).join(" · ") || topProfit.slice(0, 32),
+          top_coins_revenue: topRev || "—",
+          top_coins_profit: topProfit || "—",
+        };
+      });
+      return (tickers.length || asics.length) ? { tickers, asics } : null;
+    }
+
+    function parseWhatToMineGpusClient(data) {
+      const rawRows = data && data.top_gpus;
+      if (!Array.isArray(rawRows)) return null;
+      const gpus = rawRows.map((row) => {
+        const parts = String(row).split("|").map((p) => p.trim());
+        const topRev = parts[6] || "";
+        const topProfit = parts[7] || topRev;
+        const pairs = topProfit.match(/[A-Za-z0-9.\-]+(?:\s+[A-Za-z0-9.\-]+)?\s+\$[-0-9.,]+/g) || [];
+        return {
+          model: parts[0] || "GPU",
+          hashrate: parts[1] || "",
+          price_breakeven: parts[2] || "—",
+          efficiency: parts[3] || "",
+          revenue: parts[4] || "—",
+          profit: parts[5] || "—",
+          top_coin: pairs.slice(0, 1).join(" · ") || topProfit.slice(0, 32),
+          top_coins_revenue: topRev || "—",
+          top_coins_profit: topProfit || "—",
+        };
+      });
+      return gpus.length ? { gpus } : null;
+    }
+
+    function parseWhatToMineClient(data) {
+      if (!data || (!Array.isArray(data.tickers) && !Array.isArray(data.top_5_coins))) return null;
+      const tickers = parseWhatToMineTickersClient(data.tickers);
+      const coins = (data.top_5_coins || []).map((row) => {
+        const parts = String(row).split("|").map((p) => p.trim());
+        const head = parts[0] ? parts[0].match(/^([^\s]+(?:\([^)]+\))?)\s+([^\s]+)/) : null;
+        let revenue = "—", profit = "—", profitability = "—";
+        for (const seg of parts) {
+          const rp = seg.match(/^(\$[-0-9.,]+)\s+(-?\$[-0-9.,]+)$/);
+          if (rp) { revenue = rp[1]; profit = rp[2]; }
+          else if (seg.includes("%") && !seg.includes("$") && profitability === "—") {
+            profitability = seg.split(/\s+/)[0];
+          }
+        }
+        return {
+          name: head ? head[1] : (parts[0] || "Coin"),
+          algo: head ? head[2] : "",
+          revenue,
+          profit,
+          profitability,
+        };
+      });
+      return (tickers.length || coins.length) ? { tickers, coins } : null;
+    }
+
+    function loadSnapshotScriptFallback() {
+      return new Promise((resolve) => {
+        const old = document.getElementById("snapshotScriptTag");
+        if (old) old.remove();
+        const s = document.createElement("script");
+        s.id = "snapshotScriptTag";
+        s.src = `snapshot_data.js?t=${Date.now()}`;
+        s.onload = () => {
+          const raw = window.__LATEST_SNAPSHOT__;
+          if (!raw) { resolve(false); return; }
+          const sites = (raw.results || []).map((item) => ({
+            ...item,
+            parsed_asics: parseWhatToMineAsicsClient(item.data),
+            parsed_gpus: parseWhatToMineGpusClient(item.data),
+            parsed_whattomine: parseWhatToMineClient(item.data),
+          }));
+          render({
+            updated_at: raw.updated_at,
+            interval_seconds: 120,
+            is_refreshing: false,
+            next_refresh_in_sec: 120,
+            lan_url: "http://127.0.0.1:8787",
+            sites,
+          });
+          resolve(true);
+        };
+        s.onerror = () => resolve(false);
+        document.body.appendChild(s);
+      });
+    }
+
+    window.toggleCard = function (key) {
+      if (expandedKeys.has(key)) expandedKeys.delete(key);
+      else expandedKeys.add(key);
+      if (lastState) render(lastState);
+    };
+
+    window.toggleAllCoins = function () {
+      showAllCoins = !showAllCoins;
+      if (lastState) render(lastState);
+    };
+
+    window.monitorDetectedUrl = async function (url) {
+      await fetch(`${API_BASE}/api/sites`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: new URL(url).hostname, url, selector: "" }),
+      }).catch(() => {});
+      await fetchSnapshot();
+    };
+
+    window.clearZipProject = async function () {
+      await fetch(`${API_BASE}/api/zip/clear`, { method: "POST" }).catch(() => {});
+      await fetchSnapshot();
+    };
+
+    function renderTickersWidget(tickers) {
+      if (!tickers || tickers.length === 0) return "";
+      const cards = tickers.map((t) => {
+        const up = !String(t.change).startsWith("-");
+        return `
+          <div class="ticker-card">
+            <div class="ticker-head">
+              <span class="ticker-sym">${esc(t.symbol)}</span>
+              <span class="delta ${up ? "up" : "down"}">${up ? "▲" : "▼"} ${esc(t.change)}</span>
+            </div>
+            <div class="ticker-price">${esc(t.price)}</div>
+          </div>`;
+      }).join("");
+      return `
+        <section class="widget">
+          <div class="widget-head">
+            <h2 class="widget-title">Crypto Prices</h2>
+            <span class="pill ok">Live</span>
+          </div>
+          <div class="ticker-grid">${cards}</div>
+        </section>`;
+    }
+
+    function renderMarketsWidget(coins) {
+      if (!coins || coins.length === 0) return "";
+      const q = searchFilter.trim().toLowerCase();
+      const filtered = q
+        ? coins.filter((c) => `${c.symbol} ${c.name} ${c.tag || ""}`.toLowerCase().includes(q))
+        : coins;
+      if (filtered.length === 0) return "";
+      const visible = (showAllCoins || q) ? filtered : filtered.slice(0, 7);
+      const cards = visible.map((c) => {
+        const up = !String(c.change).startsWith("-");
+        const key = `COIN:${c.symbol}`;
+        const isOpen = expandedKeys.has(key);
+        return `
+          <div class="ticker-card" data-toggle-key="${esc(key)}">
+            <div class="ticker-head">
+              <span class="ticker-sym">${esc(c.symbol)}</span>
+              <span class="delta ${up ? "up" : "down"}">${up ? "▲" : "▼"} ${esc(c.change)}</span>
+            </div>
+            <div class="ticker-price">${esc(c.price)}</div>
+            ${isOpen ? `<div class="sub" style="margin-top:4px;border-top:1px solid var(--border);padding-top:4px;">${esc(c.name)} · ${esc(c.tag)}<br>24h: ${esc(c.low_24h)} – ${esc(c.high_24h)}</div>` : ""}
+          </div>`;
+      }).join("");
+      return `
+        <section class="widget">
+          <div class="widget-head">
+            <h2 class="widget-title">Markets (ZEC &amp; Top Coins)</h2>
+            <button type="button" data-action="toggle-all-coins" style="padding:2px 8px;font-size:10.5px;">${showAllCoins ? "Top 7" : `All (${coins.length})`}</button>
+          </div>
+          <div class="ticker-grid">${cards}</div>
+        </section>`;
+    }
+
+    function renderHardwareWidget(site, items, sectionLabel, rankTag) {
+      if (!items || items.length === 0) return "";
+      const q = searchFilter.trim().toLowerCase();
+      const filtered = q
+        ? items.filter((item) => `${item.model} ${item.top_coin || ""}`.toLowerCase().includes(q))
+        : items;
+      if (filtered.length === 0) return "";
+      const cards = filtered.map((item) => {
+        const neg = String(item.profit).startsWith("-");
+        const key = `${rankTag}:${item.model}`;
+        const isOpen = expandedKeys.has(key);
+        const cleanName = shortHardwareName(item.model);
+        const compactSpec = shortSpec(item.hashrate);
+        const topShort = (item.top_coin || "").split(" · ")[0] || "";
+        return `
+          <div class="coin-card ${isOpen ? "expanded" : ""}" data-toggle-key="${esc(key)}">
+            <div class="coin-top">
+              <div class="coin-name">${esc(cleanName)}</div>
+              <div class="profit-val ${neg ? "down" : "up"}">${esc(item.profit)}/d</div>
+            </div>
+            <div class="coin-subline">
+              <span>${esc(compactSpec)}${topShort ? ` • ${esc(topShort)}` : ""}</span>
+              <span class="expand-hint">${isOpen ? "▴" : "▾"}</span>
+            </div>
+            <div class="details-drawer">
+              <div class="detail-row"><span class="detail-k">Model</span><span class="detail-v">${esc(item.model)}</span></div>
+              <div class="detail-row"><span class="detail-k">Hashrate</span><span class="detail-v">${esc(item.hashrate)}</span></div>
+              ${item.price_breakeven ? `<div class="detail-row"><span class="detail-k">Price / ROI</span><span class="detail-v">${esc(item.price_breakeven)}</span></div>` : ""}
+              <div class="detail-row"><span class="detail-k">Efficiency</span><span class="detail-v">${esc(item.efficiency)}</span></div>
+              <div class="detail-row"><span class="detail-k">Revenue 24h</span><span class="detail-v">${esc(item.revenue)}</span></div>
+              <div class="detail-row"><span class="detail-k">Top Profit</span><span class="detail-v">${esc(item.top_coins_profit || "—")}</span></div>
+            </div>
+          </div>`;
+      }).join("");
+      return `
+        <section class="widget">
+          <div class="widget-head">
+            <h2 class="widget-title">${esc(sectionLabel)}</h2>
+            <span class="pill ${site.ok ? "ok" : "err"}">${site.ok ? `${items.length} Live` : "Error"}</span>
+          </div>
+          <div class="coin-grid">${cards}</div>
+        </section>`;
+    }
+
+    function renderCoinsWidget(site, coins) {
+      if (!coins || coins.length === 0) return "";
+      const cards = coins.map((c) => {
+        const neg = String(c.profit).startsWith("-");
+        return `
+          <div class="coin-card">
+            <div class="coin-top">
+              <div class="coin-name">${esc(c.name)}</div>
+              <div class="profit-val ${neg ? "down" : "up"}">${esc(c.profit)}/d</div>
+            </div>
+            <div class="coin-subline"><span>${esc(c.algo)}</span><span>${esc(c.revenue)}</span></div>
+          </div>`;
+      }).join("");
+      return `
+        <section class="widget">
+          <div class="widget-head">
+            <h2 class="widget-title">${esc(site.name)}</h2>
+            <span class="pill ${site.ok ? "ok" : "err"}">${site.ok ? "Online" : "Error"}</span>
+          </div>
+          <div class="coin-grid">${cards}</div>
+        </section>`;
+    }
+
+    function renderGenericWidget(site) {
+      const entries = Object.entries(site.data || {});
+      const body = site.ok
+        ? entries.map(([k, v]) => `
+            <div class="kv-item">
+              <div class="kv-label">${esc(k)}</div>
+              <div class="kv-val">${esc(Array.isArray(v) ? v.join(" • ") : v)}</div>
+            </div>`).join("")
+        : `<div class="kv-item"><div class="kv-val" style="color:var(--red)">${esc(site.error)}</div></div>`;
+
+      return `
+        <section class="widget">
+          <div class="widget-head">
+            <h2 class="widget-title">${esc(site.name)}</h2>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <span class="pill ${site.ok ? "ok" : "err"}">${site.ok ? "Online" : "Error"}</span>
+              <button class="del-btn" data-delete-site="${esc(site.name)}">Remove</button>
+            </div>
+          </div>
+          <div class="kv-list">${body}</div>
+        </section>`;
+    }
+
+    function formatDisplayMoney(str) {
+      if (displayCurrency !== "INR" || typeof str !== "string") return str;
+      const inrRate = Number((lastState && lastState.usd_inr_rate) || 86.5);
+      return str.replace(/(-?)\$([0-9,]+(?:\.[0-9]+)?)/g, (_m, sign, num) => {
+        const val = parseFloat(String(num).replace(/,/g, ""));
+        if (!Number.isFinite(val)) return _m;
+        const inr = val * inrRate;
+        const formatted = inr >= 100
+          ? inr.toLocaleString(undefined, { maximumFractionDigits: 0 })
+          : inr.toLocaleString(undefined, { maximumFractionDigits: 2 });
+        return `${sign}₹${formatted}`;
+      });
+    }
+
+    function setSyncAnimation(active) {
+      if (topSyncBar) topSyncBar.classList.toggle("is-syncing", Boolean(active));
+      if (refreshSpinner) refreshSpinner.classList.toggle("is-spinning", Boolean(active));
+      if (liveDot) liveDot.classList.toggle("is-syncing", Boolean(active));
+      if (refreshBtn) refreshBtn.disabled = Boolean(active);
+      statusLine.textContent = "BLOCKCHAIN · DATA · AUTOMATION";
+    }
+
+    function renderAccountSection(compactCard = false) {
+      const user = authStatus && authStatus.currentUser;
+      const googleOn = Boolean(authStatus && authStatus.sso && authStatus.sso.googleEnabled);
+      const feedbackHtml = authMsg
+        ? `<div class="billing-msg ${authMsg.type === "err" ? "is-err" : "is-ok"}">${esc(authMsg.text)}</div>`
+        : "";
+
+      if (compactCard && activeTab === "all") {
+        if (user) {
+          return `
+            <section class="widget" data-section-tab="account">
+              <div class="widget-head">
+                <h2 class="widget-title">Account &amp; Workspace Security</h2>
+                <button type="button" data-jump-tab="account" style="padding:3px 9px;font-size:11px;">Open Account →</button>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <div>
+                  <strong style="font-size:14px;">${esc(user.displayName)}</strong>
+                  <span class="role-badge" style="margin-left:8px;">${esc(user.role)}</span>
+                  <div class="sub" style="margin-top:3px;">${esc(user.email || user.username || user.phone || "Signed In")} · Session Active</div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="primary" data-jump-tab="account">Manage Account</button>
+                  <button type="button" data-auth-action="logout">Sign Out</button>
+                </div>
+              </div>
+            </section>`;
+        }
+        return `
+          <section class="widget" data-section-tab="account">
+            <div class="widget-head">
+              <h2 class="widget-title">Account &amp; Single Sign-On (SSO)</h2>
+              <button type="button" data-jump-tab="account" style="padding:3px 9px;font-size:11px;">Open Sign In →</button>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+              <div>
+                <strong style="font-size:14px;">Sign in as User or Workspace Admin</strong>
+                <div class="sub" style="margin-top:3px;">Unlock LAN ASIC control, Stripe billing sync, and role management via SSO or credentials.</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="primary" data-jump-tab="account">Sign In / SSO</button>
+              </div>
+            </div>
+          </section>`;
+      }
+
+      if (!user) {
+        const showBootstrap = !authStatus.hasAdmin;
+        return `
+          <section class="widget" data-section-tab="account">
+            <div class="widget-head">
+              <h2 class="widget-title">Account Sign In &amp; Single Sign-On (User / Admin)</h2>
+              <span class="pill">${showBootstrap ? "First-Time Admin Setup Available" : "SSO & IAM Ready"}</span>
+            </div>
+            ${feedbackHtml}
+            <div class="account-grid">
+              <div class="settings-card">
+                <div class="setting-label">Single Sign-On (SSO)</div>
+                <p class="sub" style="margin:0;">Authenticate seamlessly using verified Google Identity SSO for both workspace Users and authorized Admins.</p>
+                ${googleOn
+                  ? `<div id="googleSsoMount" style="min-height:42px;"></div>
+                     <button type="button" class="sso-btn" data-auth-action="google-sso">G &nbsp; Continue with Google SSO</button>`
+                  : `<button type="button" class="sso-btn" data-auth-action="google-sso-setup">G &nbsp; Continue with Google SSO</button>
+                     <div class="sub" style="font-size:11px;">To enable live Google OAuth tokens, set <code>GOOGLE_OAUTH_CLIENT_ID</code> in your server environment.</div>`}
+                ${authStatus.demoEnabled ? `<button type="button" data-auth-action="demo-login" style="margin-top:4px;">⚡ Quick Demo Viewer Access</button>` : ""}
+              </div>
+
+              <div class="settings-card">
+                <div class="auth-mode-tabs">
+                  <button type="button" class="tab-btn ${authMode === "login" ? "active" : ""}" data-auth-mode="login">User / Admin Sign In</button>
+                  <button type="button" class="tab-btn ${authMode === "register" ? "active" : ""}" data-auth-mode="register">Create User Account</button>
+                  ${showBootstrap ? `<button type="button" class="tab-btn ${authMode === "admin" ? "active" : ""}" data-auth-mode="admin">Admin Setup</button>` : ""}
+                </div>
+                <form id="iamAccountForm" class="form-stack">
+                  ${authMode === "login" ? `
+                    <input id="authIdent" type="text" placeholder="Email, @username, or phone" required autocomplete="username" />
+                    <input id="authPass" type="password" placeholder="Password" required autocomplete="current-password" />
+                    <button type="submit" class="primary">Sign In to Workspace</button>
+                  ` : authMode === "register" ? `
+                    <input id="authName" type="text" placeholder="Display Name" required />
+                    <input id="authEmail" type="email" placeholder="Email Address" required autocomplete="email" />
+                    <input id="authPass" type="password" placeholder="Password (min 8 chars)" required minlength="8" autocomplete="new-password" />
+                    <button type="submit" class="primary">Create User Account</button>
+                  ` : `
+                    <input id="authName" type="text" placeholder="Admin Display Name" required />
+                    <input id="authEmail" type="email" placeholder="Admin Email" required />
+                    <input id="authPass" type="password" placeholder="Strong Admin Password (min 8 chars)" required minlength="8" />
+                    <input id="authSetupKey" type="text" placeholder="Server Admin Setup Key (from startup log)" required />
+                    <button type="submit" class="primary">Initialize Workspace Admin</button>
+                  `}
+                </form>
+              </div>
+            </div>
+          </section>`;
+      }
+
+      const usersRows = adminOverview && Array.isArray(adminOverview.users)
+        ? adminOverview.users.map((u) => `
+          <div class="settings-row" style="padding:8px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;">
+            <div>
+              <strong style="font-size:12.5px;">${esc(u.displayName)}</strong>
+              <span class="role-badge" style="margin-left:6px;">${esc(u.role)}</span>
+              <div class="sub">${esc(u.email || u.username || u.phone || u.id)} · ${u.approved ? "Approved" : "Disabled"}</div>
+            </div>
+            ${u.id !== user.id ? `
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <select data-admin-role-user="${esc(u.id)}" aria-label="Change role for ${esc(u.displayName)}">
+                  <option value="viewer" ${u.role === "viewer" ? "selected" : ""}>Viewer</option>
+                  <option value="operator" ${u.role === "operator" ? "selected" : ""}>Operator</option>
+                  <option value="admin" ${u.role === "admin" ? "selected" : ""}>Admin</option>
+                </select>
+                <button type="button" data-admin-toggle-user="${esc(u.id)}" data-approved="${u.approved ? "1" : "0"}">${u.approved ? "Disable" : "Approve"}</button>
+                <button type="button" class="del-btn" data-admin-del-user="${esc(u.id)}">Remove</button>
+              </div>` : `<span class="sub">Current Session</span>`}
+          </div>`).join("")
+        : "";
+
+      const canAddMiner = user.role === "admin" || user.role === "operator";
+      const minersList = ((lastState && lastState.live_miners) || []).map((m) => `
+        <div class="kv-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div>
+            <div class="kv-label">${esc(m.model || "ASIC")} · ${esc(m.status || "OFFLINE")}</div>
+            <div class="kv-val">${esc(m.name || m.ip)} (${esc(m.ip)})</div>
+          </div>
+          ${canAddMiner ? `<button type="button" class="del-btn" data-del-miner="${esc(m.id || m.ip)}">Remove</button>` : ""}
+        </div>`).join("");
+
+      return `
+        <section class="widget" data-section-tab="account">
+          <div class="widget-head">
+            <h2 class="widget-title">Account &amp; Workspace Security</h2>
+            <button type="button" data-auth-action="logout">Sign Out</button>
+          </div>
+          ${feedbackHtml}
+          <div class="account-grid">
+            <div class="settings-card">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                <div>
+                  <strong style="font-size:15px;">${esc(user.displayName)}</strong>
+                  <span class="role-badge" style="margin-left:8px;">${esc(user.role)}</span>
+                  <div class="sub" style="margin-top:4px;">${esc(user.email || user.username || user.phone || "Workspace Member")}</div>
+                </div>
+                <span class="pill ok">Authenticated</span>
+              </div>
+              <form id="profileUpdateForm" class="form-stack" style="margin-top:6px;">
+                <input id="profDisplayName" type="text" value="${esc(user.displayName)}" placeholder="Display Name" required />
+                <input id="profCurrentPw" type="password" placeholder="Current password (only to change password)" />
+                <input id="profNewPw" type="password" placeholder="New password (optional)" />
+                <button type="submit" class="primary">Save Account Changes</button>
+              </form>
+            </div>
+
+            <div class="settings-card">
+              <div class="setting-label">Connected LAN Hardware</div>
+              ${minersList ? `<div class="form-stack">${minersList}</div>` : `<div class="sub">No personal ASIC LAN IPs connected yet.</div>`}
+              ${canAddMiner ? `
+                <form id="quickAddMinerForm" class="form-stack" style="margin-top:6px;border-top:1px solid var(--border);padding-top:10px;">
+                  <div class="setting-label">Connect LAN Miner (CGMiner 4028 / HTTP)</div>
+                  <input id="minerTargetInput" type="text" placeholder="LAN IP or host:port (e.g. 192.168.1.42:4028)" required />
+                  <input id="minerNameInput" type="text" placeholder="Friendly label (e.g. Rack Z15 Pro)" />
+                  <button type="submit" class="primary">+ Connect Device</button>
+                </form>` : `<div class="sub">Viewer accounts have read-only hardware visibility. Request Operator or Admin access to add devices.</div>`}
+            </div>
+          </div>
+
+          ${user.role === "admin" ? `
+            <div class="settings-card" style="margin-top:4px;">
+              <div class="settings-row">
+                <div class="setting-label">Admin Directory · Users &amp; Roles</div>
+                <button type="button" data-auth-action="refresh-admin" style="padding:3px 9px;font-size:11px;">↻ Refresh Users</button>
+              </div>
+              ${usersRows || `<div class="sub">Loading directory...</div>`}
+            </div>` : ""}
+        </section>`;
+    }
+
+    let scrollSpyBound = false;
+    function updateFeedScrollSpy() {
+      if (isProgrammaticScroll || activeTab !== "all") return;
+      const sections = Array.from(root.querySelectorAll("[data-section-tab]"));
+      if (sections.length === 0) return;
+
+      if (window.scrollY <= 40) {
+        syncActiveNavVisuals("all");
+        return;
+      }
+      const nearBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 28;
+      if (nearBottom) {
+        const lastTab = sections[sections.length - 1].getAttribute("data-section-tab");
+        if (lastTab) syncActiveNavVisuals(lastTab);
+        return;
+      }
+      const triggerY = window.innerHeight * 0.42;
+      let activeSectionTab = sections[0].getAttribute("data-section-tab") || "all";
+      for (const sec of sections) {
+        const rect = sec.getBoundingClientRect();
+        if (rect.top <= triggerY && rect.bottom > 80) {
+          activeSectionTab = sec.getAttribute("data-section-tab") || activeSectionTab;
+        }
+      }
+      syncActiveNavVisuals(activeSectionTab);
+    }
+
+    function setupFeedScrollSpy() {
+      if (scrollSpyBound) {
+        updateFeedScrollSpy();
+        return;
+      }
+      scrollSpyBound = true;
+      let ticking = false;
+      window.addEventListener("scroll", () => {
+        if (ticking || activeTab !== "all") return;
+        ticking = true;
+        window.requestAnimationFrame(() => {
+          ticking = false;
+          updateFeedScrollSpy();
+        });
+      }, { passive: true });
+      updateFeedScrollSpy();
+    }
+
+    function syncActiveNavVisuals(tabId) {
+      document.querySelectorAll("#viewTabs .tab-btn, #mobileDock .dock-btn, #drawerNav .drawer-item").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tabId);
+      });
+    }
+
+    function render(state) {
+      lastState = state;
+      if (state.interval_seconds) {
+        const opt = Array.from(intervalSelect.options).find((o) => Number(o.value) === state.interval_seconds);
+        if (opt) intervalSelect.value = String(state.interval_seconds);
+      }
+
+      setSyncAnimation(Boolean(state.is_refreshing));
+      updatedAtEl.textContent = state.updated_at ? `Synced ${state.updated_at.replace("T", " ")}` : "";
+      lanInfoEl.textContent = state.lan_url
+        ? `Phone / LAN: ${state.lan_url}`
+        : `Local: ${location.origin}`;
+
+      const hasRichMarkets = (state.sites || []).some((s) => s.parsed_markets && s.parsed_markets.coins && s.parsed_markets.coins.length);
+      const chunks = [];
+
+      for (const site of state.sites || []) {
+        if (site.parsed_mineriot || (site.name || "").includes("MINERIOT")) {
+          continue;
+        }
+        if (activeTab === "billing" || activeTab === "account") continue;
+
+        if (site.parsed_markets) {
+          if (activeTab === "all") chunks.push(renderMarketsWidget(site.parsed_markets.coins).replace('<section class="widget">', '<section class="widget" data-section-tab="all">'));
+        } else if (site.parsed_asics) {
+          if (!hasRichMarkets && activeTab === "all") chunks.push(renderTickersWidget(site.parsed_asics.tickers).replace('<section class="widget">', '<section class="widget" data-section-tab="all">'));
+          if (activeTab === "all" || activeTab === "asic") {
+            chunks.push(renderHardwareWidget(site, site.parsed_asics.asics, "ASIC Miners (Z15 Pro / X9 / Z15 / L9)", "ASIC").replace('<section class="widget">', '<section class="widget" data-section-tab="asic">'));
+          }
+        } else if (site.parsed_gpus) {
+          if (activeTab === "all" || activeTab === "gpu") {
+            chunks.push(renderHardwareWidget(site, site.parsed_gpus.gpus, "Top Profitable GPUs", "GPU").replace('<section class="widget">', '<section class="widget" data-section-tab="gpu">'));
+          }
+        } else if (site.parsed_whattomine) {
+          if (!hasRichMarkets && activeTab === "all") chunks.push(renderTickersWidget(site.parsed_whattomine.tickers));
+          chunks.push(renderCoinsWidget(site, site.parsed_whattomine.coins));
+        }
+      }
+
+      if (activeTab === "all" || activeTab === "billing") {
+        chunks.push(renderBillingSection().replace('<section class="widget">', '<section class="widget" data-section-tab="billing">'));
+      }
+      if (activeTab === "all" || activeTab === "account") {
+        chunks.push(renderAccountSection(activeTab === "all"));
+      }
+
+      let htmlOut = chunks.join("") || `<div class="widget">No matching cards${searchFilter ? ` for "${esc(searchFilter)}"` : ""}.</div>`;
+      if (displayCurrency === "INR") {
+        htmlOut = formatDisplayMoney(htmlOut);
+      }
+      root.innerHTML = htmlOut;
+      setupFeedScrollSpy();
+      wireAccountForms();
+      if ((activeTab === "billing" || activeTab === "all") && !stripeConfig) {
+        void refreshBillingPanel();
+      }
+    }
+
+    function wireAccountForms() {
+      const authForm = document.getElementById("iamAccountForm");
+      if (authForm) {
+        authForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          authMsg = null;
+          try {
+            let endpoint = "/api/auth/login";
+            let payload = {};
+            if (authMode === "login") {
+              payload = {
+                identifier: document.getElementById("authIdent").value.trim(),
+                password: document.getElementById("authPass").value,
+              };
+            } else if (authMode === "register") {
+              endpoint = "/api/auth/register";
+              payload = {
+                displayName: document.getElementById("authName").value.trim(),
+                email: document.getElementById("authEmail").value.trim(),
+                password: document.getElementById("authPass").value,
+              };
+            } else {
+              endpoint = "/api/auth/register-admin";
+              payload = {
+                displayName: document.getElementById("authName").value.trim(),
+                email: document.getElementById("authEmail").value.trim(),
+                password: document.getElementById("authPass").value,
+                setupKey: document.getElementById("authSetupKey").value.trim(),
+              };
+            }
+            const res = await fetch(`${API_BASE}${endpoint}`, {
+              method: "POST",
+              credentials: "include",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Authentication failed");
+            authMsg = { type: "ok", text: `Signed in cleanly as ${data.user.displayName}.` };
+            await fetchAuthStatus();
+            await fetchSnapshot();
+          } catch (err) {
+            authMsg = { type: "err", text: err.message || "Unable to authenticate" };
+            if (lastState) render(lastState);
+          }
+        });
+      }
+
+      const profForm = document.getElementById("profileUpdateForm");
+      if (profForm) {
+        profForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          authMsg = null;
+          try {
+            const payload = {
+              displayName: document.getElementById("profDisplayName").value.trim(),
+              currentPassword: document.getElementById("profCurrentPw").value || undefined,
+              newPassword: document.getElementById("profNewPw").value || undefined,
+            };
+            const res = await fetch(`${API_BASE}/api/auth/profile`, {
+              method: "POST",
+              credentials: "include",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Update failed");
+            authMsg = { type: "ok", text: "Account preferences saved." };
+            await fetchAuthStatus();
+          } catch (err) {
+            authMsg = { type: "err", text: err.message || "Failed to save profile" };
+            if (lastState) render(lastState);
+          }
+        });
+      }
+
+      const addMinerForm = document.getElementById("quickAddMinerForm");
+      if (addMinerForm) {
+        addMinerForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          authMsg = null;
+          try {
+            const res = await fetch(`${API_BASE}/api/miners`, {
+              method: "POST",
+              credentials: "include",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                target: document.getElementById("minerTargetInput").value.trim(),
+                name: document.getElementById("minerNameInput").value.trim(),
+              }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Could not connect miner IP");
+            authMsg = { type: "ok", text: "Device registered and queued for polling." };
+            await fetchSnapshot();
+          } catch (err) {
+            authMsg = { type: "err", text: err.message || "Failed to add miner" };
+            if (lastState) render(lastState);
+          }
+        });
+      }
+
+      if (authStatus.sso && authStatus.sso.googleEnabled && document.getElementById("googleSsoMount")) {
+        void initGoogleSsoButton();
+      }
+    }
+
+    async function initGoogleSsoButton() {
+      const mount = document.getElementById("googleSsoMount");
+      if (!mount || mount.dataset.rendered === "1") return;
+      if (!window.google || !window.google.accounts || !window.google.accounts.id) {
+        await new Promise((resolve) => {
+          const s = document.createElement("script");
+          s.src = "https://accounts.google.com/gsi/client";
+          s.async = true;
+          s.onload = resolve;
+          s.onerror = resolve;
+          document.head.appendChild(s);
+        });
+      }
+      if (window.google && window.google.accounts && window.google.accounts.id && authStatus.sso.googleClientId) {
+        window.google.accounts.id.initialize({
+          client_id: authStatus.sso.googleClientId,
+          callback: async (response) => {
+            try {
+              const res = await fetch(`${API_BASE}/api/auth/sso/google`, {
+                method: "POST",
+                credentials: "include",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ idToken: response.credential }),
+              });
+              const data = await res.json();
+              if (!res.ok) throw new Error(data.error || "SSO sign-in failed");
+              authMsg = { type: "ok", text: `Signed in via Google SSO (${data.user.displayName}).` };
+              await fetchAuthStatus();
+              await fetchSnapshot();
+            } catch (err) {
+              authMsg = { type: "err", text: err.message };
+              if (lastState) render(lastState);
+            }
+          },
+        });
+        mount.dataset.rendered = "1";
+        window.google.accounts.id.renderButton(mount, { theme: "filled_black", size: "large", width: 280 });
+      }
+    }
+
+    async function fetchAuthStatus() {
+      try {
+        const res = await fetch(`${API_BASE}/api/auth/status`, { credentials: "include" });
+        if (res.ok) {
+          authStatus = await res.json();
+          const u = authStatus.currentUser;
+          const drawerLbl = document.getElementById("drawerUserLabel");
+          const setTitle = document.getElementById("settingsAccountTitle");
+          const setSub = document.getElementById("settingsAccountSub");
+          if (drawerLbl) drawerLbl.textContent = u ? `${u.displayName} · ${u.role.toUpperCase()}` : "Guest Workspace";
+          if (setTitle) setTitle.textContent = u ? `${u.displayName} (${u.role.toUpperCase()})` : "Not Signed In";
+          if (setSub) setSub.textContent = u ? (u.email || u.username || "Active Session") : "Connect via Google SSO or Password";
+
+          if (u && u.role === "admin") {
+            const ovRes = await fetch(`${API_BASE}/api/admin/overview`, { credentials: "include" });
+            if (ovRes.ok) adminOverview = await ovRes.json();
+          } else {
+            adminOverview = null;
+          }
+          if (lastState) render(lastState);
+        }
+      } catch {}
+    }
+
+    function ensureDahliaStripeJs() {
+      if (typeof window.Stripe === "function") return Promise.resolve(window.Stripe);
+      return new Promise((resolve, reject) => {
+        const existing = document.querySelector('script[src="https://js.stripe.com/dahlia/stripe.js"]');
+        if (existing) {
+          existing.addEventListener("load", () => resolve(window.Stripe), { once: true });
+          existing.addEventListener("error", () => reject(new Error("Failed to load Stripe Dahlia JS")), { once: true });
+          return;
+        }
+        const s = document.createElement("script");
+        s.src = "https://js.stripe.com/dahlia/stripe.js";
+        s.async = true;
+        s.onload = () => typeof window.Stripe === "function" ? resolve(window.Stripe) : reject(new Error("window.Stripe missing"));
+        s.onerror = () => reject(new Error("Unable to load https://js.stripe.com/dahlia/stripe.js"));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function refreshBillingPanel() {
+      try {
+        const cfgResp = await fetch(`${API_BASE}/api/stripe/config`, { credentials: "include" });
+        stripeConfig = await cfgResp.json();
+        try {
+          const subResp = await fetch(`${API_BASE}/api/stripe/subscription`, { credentials: "include" });
+          if (subResp.ok) {
+            const subData = await subResp.json();
+            stripeSubscription = subData.subscription || null;
+          }
+        } catch (e) {}
+      } catch (e) {
+        stripeFeedback = { type: "err", text: "Unable to load /api/stripe/config from dashboard server." };
+      }
+      if ((activeTab === "billing" || activeTab === "all") && lastState) render(lastState);
+    }
+
+    async function launchStripeEmbeddedCheckout(planId) {
+      stripeFeedback = null;
+      stripeActivePlanId = planId;
+      if (lastState) render(lastState);
+
+      try {
+        if (!stripeConfig) await refreshBillingPanel();
+        if (!stripeConfig || !stripeConfig.publishableKey) {
+          stripeFeedback = { type: "err", text: "Set STRIPE_PUBLISHABLE_KEY & STRIPE_SECRET_KEY in your server environment first." };
+          stripeActivePlanId = null;
+          if (lastState) render(lastState);
+          return;
+        }
+
+        const priceInput = document.getElementById("fallbackPriceIdInput");
+        const customPrice = priceInput ? priceInput.value.trim() : "";
+        const res = await fetch(`${API_BASE}/api/stripe/create-checkout-session`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            planId,
+            priceId: customPrice || undefined,
+            returnUrl: `${location.origin}/?session_id={CHECKOUT_SESSION_ID}`,
+          }),
+        });
+        const session = await res.json();
+        if (!res.ok) {
+          if (res.status === 401) {
+            selectDashboardTab("account");
+            throw new Error("Sign in first via Account & SSO to link your subscription.");
+          }
+          throw new Error(session.error || "Checkout session creation failed");
+        }
+
+        const StripeFn = await ensureDahliaStripeJs();
+        if (typeof stripeCheckoutUnmount === "function") {
+          stripeCheckoutUnmount();
+          stripeCheckoutUnmount = null;
+        }
+        const isLight = (document.body.dataset.theme || "amoled") === "light";
+        const stripe = StripeFn(stripeConfig.publishableKey);
+        const appearance = {
+          theme: isLight ? "stripe" : "night",
+          inputs: "spaced",
+          labels: "auto",
+          variables: {
+            borderRadius: "8px",
+            colorBackground: isLight ? "#ffffff" : "#070b11",
+            colorDanger: "#ef4444",
+            colorPrimary: "#22d3ee",
+            colorSuccess: "#10b981",
+            colorText: isLight ? "#18181b" : "#f1f5f9",
+            fontFamily: "Inter, system-ui, sans-serif",
+            fontSizeBase: "15px",
+            spacingUnit: "4px",
+          },
+        };
+        const checkout = stripe.initCheckoutFormSdk({ clientSecret: session.clientSecret, appearance });
+        const checkoutForm = checkout.createForm({ layout: "expanded" });
+        checkoutForm.mount("#checkout-form");
+        stripeCheckoutUnmount = () => { try { checkoutForm.destroy?.(); checkoutForm.unmount?.(); } catch {} };
+
+        const loadActionsResult = await checkout.loadActions();
+        if (loadActionsResult.type === "success") {
+          checkoutForm.on("confirm", async (event) => {
+            const conf = await loadActionsResult.actions.confirm({ formConfirmEvent: event });
+            if (conf && conf.type === "error") {
+              stripeFeedback = { type: "err", text: conf.error?.message || "Payment did not complete." };
+            } else {
+              stripeFeedback = { type: "ok", text: `Payment confirmed for ${session.planName || planId}. Syncing webhook status...` };
+              await refreshBillingPanel();
+            }
+            if (lastState) render(lastState);
+          });
+        }
+      } catch (err) {
+        stripeFeedback = { type: "err", text: err && err.message ? err.message : "Failed to initialize Stripe Embedded Checkout" };
+        stripeActivePlanId = null;
+        if (lastState) render(lastState);
+      }
+    }
+
+    function renderBillingSection() {
+      const plans = (stripeConfig && stripeConfig.plans) || [
+        { id: "starter", name: "Telemetry Core", tagline: "Essential LAN polling & markets", priceLabel: "Free", interval: "forever", isFree: true, features: ["Up to 2 local miners", "Live market quotes"] },
+        { id: "pro", name: "Operator Pro", tagline: "Full NOC automation & alerts", priceLabel: "$29", interval: "month", popular: true, features: ["Unlimited LAN miners", "Incident alerts & tariff ledger"] },
+        { id: "fleet", name: "Facility Enterprise", tagline: "Multi-site RBAC IAM & SLA", priceLabel: "$99", interval: "month", features: ["Multi-operator IAM roles", "Verified webhook audit trail"] },
+      ];
+      const subBadge = stripeSubscription
+        ? `${esc(stripeSubscription.planName)} · ${esc(String(stripeSubscription.status || "").toUpperCase())}`
+        : "Telemetry Core (Free)";
+      const msgHtml = stripeFeedback
+        ? `<div class="billing-msg ${stripeFeedback.type === "err" ? "is-err" : "is-ok"}">${esc(stripeFeedback.text)}</div>`
+        : "";
+      const cardsHtml = plans.map((p) => `
+        <div class="billing-card ${p.popular ? "is-popular" : ""}">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:14px">${esc(p.name)}</strong>
+            ${p.popular ? `<span class="badge">POPULAR</span>` : ""}
+          </div>
+          <div class="sub">${esc(p.tagline)}</div>
+          <div class="billing-price">${esc(p.priceLabel)} <span>/${esc(p.interval)}</span></div>
+          <ul class="billing-feats">${(p.features || []).map((f) => `<li>✓ ${esc(f)}</li>`).join("")}</ul>
+          ${p.isFree
+            ? `<button type="button" disabled style="opacity:.65">Included</button>`
+            : `<button type="button" class="primary" data-stripe-plan="${esc(p.id)}">${stripeActivePlanId === p.id ? "Loading Embedded Form..." : `Subscribe (${esc(p.priceLabel)})`}</button>`}
+        </div>`).join("");
+
+      return `
+        <section class="widget">
+          <div class="widget-head">
+            <h2 class="widget-title">MINERIOT Subscriptions &amp; Stripe Embedded Form 2 (${esc(stripeConfig?.stripeVersion || "2026-11-18.endive")})</h2>
+            <span class="badge">${subBadge}</span>
+          </div>
+          ${msgHtml}
+          <div class="billing-grid">${cardsHtml}</div>
+          <div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <input id="fallbackPriceIdInput" class="filter-input" style="max-width:280px;flex:1" placeholder="Optional sandbox price_... ID override" />
+            <span class="sub">Server integration ID: <b>${esc(stripeConfig?.integrationIdentifier || "custom_embedded_web_0002")}</b></span>
+          </div>
+          <div id="checkout-form" class="billing-mount"></div>
+        </section>`;
+    }
+
+    root.addEventListener("click", async (e) => {
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+
+      const jumpBtn = target.closest("[data-jump-tab]");
+      if (jumpBtn) {
+        e.stopPropagation();
+        selectDashboardTab(jumpBtn.getAttribute("data-jump-tab"));
+        return;
+      }
+
+      const modeBtn = target.closest("[data-auth-mode]");
+      if (modeBtn) {
+        authMode = modeBtn.getAttribute("data-auth-mode");
+        authMsg = null;
+        if (lastState) render(lastState);
+        return;
+      }
+
+      const authActionBtn = target.closest("[data-auth-action]");
+      if (authActionBtn) {
+        const act = authActionBtn.getAttribute("data-auth-action");
+        if (act === "logout") {
+          await fetch(`${API_BASE}/api/auth/logout`, { method: "POST", credentials: "include" }).catch(() => {});
+          adminOverview = null;
+          stripeSubscription = null;
+          authMsg = { type: "ok", text: "Signed out cleanly." };
+          await fetchAuthStatus();
+          await fetchSnapshot();
+          return;
+        }
+        if (act === "google-sso-setup") {
+          authMsg = { type: "err", text: "Google SSO requires GOOGLE_OAUTH_CLIENT_ID on the server. Use Credentials sign-in or set the env var." };
+          if (lastState) render(lastState);
+          return;
+        }
+        if (act === "google-sso" && window.google?.accounts?.id) {
+          window.google.accounts.id.prompt();
+          return;
+        }
+        if (act === "demo-login") {
+          const res = await fetch(`${API_BASE}/api/auth/login`, {
+            method: "POST", credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ identifier: "demo", password: "DemoUser123!" }),
+          });
+          if (res.ok) {
+            await fetchAuthStatus();
+            await fetchSnapshot();
+          }
+          return;
+        }
+        if (act === "refresh-admin") {
+          await fetchAuthStatus();
+          return;
+        }
+      }
+
+      const toggleUserBtn = target.closest("[data-admin-toggle-user]");
+      if (toggleUserBtn) {
+        const uid = toggleUserBtn.getAttribute("data-admin-toggle-user");
+        const nextApproved = toggleUserBtn.getAttribute("data-approved") !== "1";
+        await fetch(`${API_BASE}/api/admin/users/role`, {
+          method: "POST", credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId: uid, approved: nextApproved }),
+        });
+        await fetchAuthStatus();
+        return;
+      }
+
+      const delUserBtn = target.closest("[data-admin-del-user]");
+      if (delUserBtn) {
+        const uid = delUserBtn.getAttribute("data-admin-del-user");
+        await fetch(`${API_BASE}/api/admin/users/delete`, {
+          method: "POST", credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId: uid }),
+        });
+        await fetchAuthStatus();
+        return;
+      }
+
+      const delMinerBtn = target.closest("[data-del-miner]");
+      if (delMinerBtn) {
+        const mid = delMinerBtn.getAttribute("data-del-miner");
+        await fetch(`${API_BASE}/api/miners/delete`, {
+          method: "POST", credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: mid }),
+        });
+        await fetchSnapshot();
+        return;
+      }
+
+      const stripeBtn = target.closest("[data-stripe-plan]");
+      if (stripeBtn) {
+        e.stopPropagation();
+        void launchStripeEmbeddedCheckout(stripeBtn.getAttribute("data-stripe-plan"));
+        return;
+      }
+      const actionBtn = target.closest("[data-action]");
+      if (actionBtn) {
+        const action = actionBtn.getAttribute("data-action");
+        if (action === "toggle-all-coins") {
+          window.toggleAllCoins();
+          return;
+        }
+      }
+      const toggleEl = target.closest("[data-toggle-key]");
+      if (toggleEl) {
+        window.toggleCard(toggleEl.getAttribute("data-toggle-key"));
+      }
+    });
+
+    root.addEventListener("change", async (e) => {
+      const sel = e.target instanceof Element ? e.target.closest("[data-admin-role-user]") : null;
+      if (sel) {
+        const uid = sel.getAttribute("data-admin-role-user");
+        await fetch(`${API_BASE}/api/admin/users/role`, {
+          method: "POST", credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId: uid, role: sel.value }),
+        });
+        await fetchAuthStatus();
+      }
+    });
+
+    async function fetchSnapshot() {
+      setSyncAnimation(true);
+      try {
+        let res = await fetch(`${API_BASE}/api/snapshot`, { credentials: "same-origin" });
+        if (res.status === 401) {
+          res = await fetch(`${API_BASE}/api/public-feed`, { credentials: "same-origin" });
+        }
+        if (!res.ok) return;
+        const data = await res.json();
+        render(data);
+        return;
+      } catch (e) {
+        await loadSnapshotScriptFallback();
+      } finally {
+        window.setTimeout(() => setSyncAnimation(Boolean(lastState && lastState.is_refreshing)), 350);
+      }
+    }
+
+    refreshBtn.addEventListener("click", async () => {
+      setSyncAnimation(true);
+      await fetch(`${API_BASE}/api/refresh`, { method: "POST" }).catch(() => {});
+      await fetchSnapshot();
+    });
+
+    intervalSelect.addEventListener("change", async () => {
+      await fetch(`${API_BASE}/api/interval`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ interval_seconds: Number(intervalSelect.value) }),
+      }).catch(() => {});
+      await fetchSnapshot();
+    });
+
+    function openDrawer() {
+      navDrawer.classList.add("open");
+      drawerBackdrop.classList.add("open");
+      navDrawer.setAttribute("aria-hidden", "false");
+      hamburgerBtn.setAttribute("aria-expanded", "true");
+    }
+    function closeDrawer() {
+      navDrawer.classList.remove("open");
+      drawerBackdrop.classList.remove("open");
+      navDrawer.setAttribute("aria-hidden", "true");
+      hamburgerBtn.setAttribute("aria-expanded", "false");
+    }
+    hamburgerBtn.addEventListener("click", () => navDrawer.classList.contains("open") ? closeDrawer() : openDrawer());
+    document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+    drawerBackdrop.addEventListener("click", closeDrawer);
+
+    document.getElementById("brandHomeBtn").addEventListener("click", () => {
+      closeDrawer();
+      selectDashboardTab("all");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    document.getElementById("drawerSettingsBtn").addEventListener("click", () => {
+      closeDrawer();
+      settingsModal.classList.add("open");
+    });
+    document.getElementById("drawerRefreshBtn").addEventListener("click", () => {
+      closeDrawer();
+      refreshBtn.click();
+    });
+    document.getElementById("drawerThemeBtn").addEventListener("click", () => {
+      document.getElementById("quickThemeBtn")?.click();
+    });
+
+    document.getElementById("settingsBtn").addEventListener("click", () => settingsModal.classList.add("open"));
+    document.getElementById("closeSettingsBtn").addEventListener("click", () => settingsModal.classList.remove("open"));
+    settingsModal.addEventListener("click", (e) => {
+      if (e.target === settingsModal) settingsModal.classList.remove("open");
+    });
+    document.getElementById("settingsOpenAccountBtn").addEventListener("click", () => {
+      settingsModal.classList.remove("open");
+      selectDashboardTab("account");
+    });
+    document.getElementById("settingsOpenBillingBtn").addEventListener("click", () => {
+      settingsModal.classList.remove("open");
+      selectDashboardTab("billing");
+    });
+
+    document.querySelectorAll("#currencyButtons .mode-pill").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.currency === displayCurrency);
+      btn.addEventListener("click", () => {
+        displayCurrency = btn.dataset.currency === "INR" ? "INR" : "USD";
+        try { localStorage.setItem("mineriot_currency", displayCurrency); } catch {}
+        document.querySelectorAll("#currencyButtons .mode-pill").forEach((b) => b.classList.toggle("active", b === btn));
+        if (lastState) render(lastState);
+      });
+    });
+
+    ["prefPriceAlerts", "prefThermalAlerts"].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      const saved = localStorage.getItem(`mineriot_${id}`);
+      if (saved === "0") {
+        btn.classList.remove("on");
+        btn.setAttribute("aria-checked", "false");
+      }
+      btn.addEventListener("click", () => {
+        const next = !btn.classList.contains("on");
+        btn.classList.toggle("on", next);
+        btn.setAttribute("aria-checked", next ? "true" : "false");
+        try { localStorage.setItem(`mineriot_${id}`, next ? "1" : "0"); } catch {}
+      });
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeDrawer();
+        settingsModal.classList.remove("open");
+      }
+    });
+
+    const isIOS = /iPad|iPhone|iPod/i.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) || location.pathname === "/ios";
+    const isAndroid = /Android/i.test(navigator.userAgent || "");
+    if (isIOS) {
+      document.body.dataset.platform = "ios";
+      document.querySelectorAll(".android-only").forEach((el) => el.remove());
+      const iosHint = document.getElementById("iosHintRow");
+      const isStandalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+      if (iosHint) {
+        iosHint.innerHTML = isStandalone
+          ? "<b>iPhone Web App Active</b> (AMOLED Standalone Mode)"
+          : "<b>iPhone App Install:</b> Safari → Share (↑) → <b>Add to Home Screen</b>";
+      }
+    } else if (isAndroid) {
+      document.body.dataset.platform = "android";
+    }
+
+    if (API_BASE) {
+      document.querySelectorAll(".android-only[data-href-path]").forEach((el) => {
+        el.href = `${API_BASE}${el.getAttribute("data-href-path")}`;
+      });
+      document.getElementById("readmeDownloadLink").href = `${API_BASE}/readme`;
+    }
+
+    const alphaGroup = document.getElementById("alphaGroup");
+    const alphaSlider = document.getElementById("alphaSlider");
+    const alphaValLabel = document.getElementById("alphaValLabel");
+
+    function applyTheme(mode, alphaPct, accentName) {
+      const m = ["amoled", "dark", "light", "transparent"].includes(mode) ? mode : "amoled";
+      const acc = ["emerald", "ocean", "sunset", "violet"].includes(accentName) ? accentName : "ocean";
+      const pct = Number(alphaPct || 12);
+      document.body.dataset.theme = m;
+      document.body.dataset.accent = acc;
+      document.body.style.setProperty("--glass-alpha", (pct / 100).toFixed(2));
+      alphaSlider.value = String(pct);
+      alphaValLabel.textContent = `${pct}%`;
+      alphaGroup.style.display = m === "transparent" ? "flex" : "none";
+      document.querySelectorAll("#themeButtons .mode-pill").forEach((b) => {
+        b.classList.toggle("active", b.dataset.theme === m);
+      });
+      document.querySelectorAll("#accentSwatches .swatch").forEach((s) => {
+        s.classList.toggle("active", s.dataset.accent === acc);
+      });
+      try {
+        localStorage.setItem("widget_theme", m);
+        localStorage.setItem("widget_glass_alpha", String(pct));
+        localStorage.setItem("widget_accent", acc);
+      } catch (e) {}
+    }
+
+    document.querySelectorAll("#themeButtons .mode-pill").forEach((btn) => {
+      btn.addEventListener("click", () => applyTheme(btn.dataset.theme, alphaSlider.value, localStorage.getItem("widget_accent") || "ocean"));
+    });
+    alphaSlider.addEventListener("input", () => applyTheme(document.body.dataset.theme || "amoled", alphaSlider.value, localStorage.getItem("widget_accent") || "ocean"));
+    document.querySelectorAll("#accentSwatches .swatch").forEach((s) => {
+      s.addEventListener("click", () => applyTheme(document.body.dataset.theme || "amoled", alphaSlider.value, s.dataset.accent));
+    });
+    applyTheme(
+      localStorage.getItem("widget_theme") || "amoled",
+      localStorage.getItem("widget_glass_alpha") || 12,
+      localStorage.getItem("widget_accent") || "ocean"
+    );
+
+    document.getElementById("searchFilterInput")?.addEventListener("input", (e) => {
+      searchFilter = e.target.value || "";
+      if (lastState) render(lastState);
+    });
+
+    function selectDashboardTab(nextTab) {
+      activeTab = nextTab;
+      closeDrawer();
+      isProgrammaticScroll = true;
+      syncActiveNavVisuals(nextTab);
+      root.classList.remove("animate-in");
+      void root.offsetWidth;
+      root.classList.add("animate-in");
+      if (lastState) render(lastState);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.setTimeout(() => { isProgrammaticScroll = false; }, 450);
+    }
+
+    document.querySelectorAll("#viewTabs .tab-btn, #mobileDock .dock-btn, #drawerNav .drawer-item").forEach((btn) => {
+      btn.addEventListener("click", () => selectDashboardTab(btn.dataset.tab));
+    });
+
+    document.getElementById("quickThemeBtn")?.addEventListener("click", () => {
+      const order = ["amoled", "dark", "light", "transparent"];
+      const current = document.body.dataset.theme || "amoled";
+      const next = order[(order.indexOf(current) + 1) % order.length];
+      applyTheme(next, alphaSlider.value, localStorage.getItem("widget_accent") || "ocean");
+    });
+
+    // Cursor spotlight tracking + tactile click ripple (respecting reduced-motion)
+    const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reducedMotion) {
+      document.addEventListener("pointermove", (e) => {
+        const target = e.target instanceof Element ? e.target.closest(".ticker-card, .coin-card, .billing-card") : null;
+        if (!target) return;
+        const rect = target.getBoundingClientRect();
+        target.style.setProperty("--mx", `${((e.clientX - rect.left) / Math.max(1, rect.width)) * 100}%`);
+        target.style.setProperty("--my", `${((e.clientY - rect.top) / Math.max(1, rect.height)) * 100}%`);
+      }, { passive: true });
+
+      document.addEventListener("pointerdown", (e) => {
+        const el = e.target instanceof Element
+          ? e.target.closest("button:not(:disabled), .ticker-card, .coin-card, .billing-card, .tab-btn, .dock-btn, .drawer-item")
+          : null;
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const size = Math.max(rect.width, rect.height);
+        const ripple = document.createElement("span");
+        ripple.className = "mr-ripple";
+        ripple.style.width = `${size}px`;
+        ripple.style.height = `${size}px`;
+        ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
+        ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
+        el.appendChild(ripple);
+        window.setTimeout(() => ripple.remove(), 580);
+      }, { passive: true });
+    }
+
+    // Touch horizontal swipe across main tabs on touch devices
+    let touchStartX = 0;
+    let touchStartY = 0;
+    document.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+    document.addEventListener("touchend", (e) => {
+      if (e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) < 88 || Math.abs(dy) > 48) return;
+      const order = ["all", "asic", "gpu", "billing", "account"];
+      const idx = order.indexOf(activeTab);
+      if (dx < 0 && idx < order.length - 1) selectDashboardTab(order[idx + 1]);
+      else if (dx > 0 && idx > 0) selectDashboardTab(order[idx - 1]);
+    }, { passive: true });
+
+    window.setTimeout(() => root.classList.remove("animate-in"), 500);
+
+    void fetchAuthStatus();
+    void fetchSnapshot();
+    setInterval(fetchSnapshot, 3000);
+  </script>
+</body>
+</html>

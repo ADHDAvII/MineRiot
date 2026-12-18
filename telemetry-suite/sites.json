@@ -1,0 +1,53 @@
+{
+  "interval_seconds": 60,
+  "sites": [
+    {
+      "name": "WhatToMine ASICs (Z15 Pro / Z15 / X9 / L9)",
+      "url": "https://whattomine.com/asics?cost=0.0&cost_currency=USD&button=&sort=",
+      "type": "browser",
+      "enabled": true,
+      "wait_for": "table tbody tr",
+      "wait_ms": 1000,
+      "extract": {
+        "tickers": "all:span.tickers a",
+        "filtered_asics": "rows:all:table tbody tr"
+      },
+      "row_filter": {
+        "field": "filtered_asics",
+        "include_regex": "\\b(Z15\\s+Pro|Z15|X9|L9)\\b",
+        "exclude_regex": "SHA-256"
+      }
+    },
+    {
+      "name": "WhatToMine Top GPUs",
+      "url": "https://whattomine.com/gpus?cost=0.0&cost_currency=USD&button=&sort=",
+      "type": "browser",
+      "enabled": true,
+      "wait_for": "table tbody tr",
+      "wait_ms": 1000,
+      "extract": {
+        "top_gpus": "rows:8:table tbody tr"
+      }
+    },
+    {
+      "name": "Crypto Markets (ZEC / Popular / Volatile)",
+      "url": "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin,ethereum,zcash,monero,dogecoin,litecoin,solana,kaspa,bitcoin-cash,ethereum-classic,ravencoin,sui,bittensor,pepe&order=market_cap_desc&sparkline=false&price_change_percentage=24h",
+      "type": "json",
+      "enabled": true,
+      "extract": {
+        "coins": "*"
+      }
+    },
+    {
+      "name": "MINERIOT Live Node",
+      "category": "mineriot",
+      "url": "https://mineriotadhd.web.app",
+      "type": "browser",
+      "enabled": true,
+      "wait_ms": 1800,
+      "extract": {
+        "page_text": "body_text"
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+# Dependabot configuration for MINERIOT web app, companion backend, and Android app.
+
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "daily"
+
+  - package-ecosystem: "npm"
+    directory: "/telemetry-suite"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "gradle"
+    directory: "/telemetry-suite/android-app"
+    schedule:
+      interval: "weekly"

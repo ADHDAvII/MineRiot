@@ -1,0 +1,16 @@
+{
+  "name": "website-monitor",
+  "version": "1.0.0",
+  "description": "Zero-coding test setup for real-time website & API monitoring on macOS.",
+  "main": "browser_worker.mjs",
+  "scripts": {
+    "test": "python3 -m unittest test_monitor.py -v"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "playwright-core": "^1.65.2"
+  }
+}
