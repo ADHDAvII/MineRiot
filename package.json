@@ -13,7 +13,7 @@
     "test:rules": "firebase emulators:exec --project demo-mineriot-rules --only firestore \"tsx --test tests/firestoreRules.test.ts\""
   },
   "dependencies": {
-    "@tailwindcss/vite": "^4.3.3",
+    "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.1.1",
     "firebase": "^13.4.0",
     "lucide-react": "^0.546.0",
