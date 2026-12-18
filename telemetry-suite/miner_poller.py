@@ -118,7 +118,7 @@ def parse_miner_endpoint(target: str, port: Optional[int] = None, protocol: Opti
             proto = "nicehash"
         elif int(resolved_port) in (3333, 3334, 4444, 5555, 7777, 8888, 9200, 9999, 2020):
             proto = "stratum"
-        elif int(resolved_port) in (80, 443, 8080, 8081):
+        elif int(resolved_port) in (80, 443, 4068, 8000, 8080, 8081, 11434):
             proto = "http"
         else:
             proto = "cgminer"
@@ -126,8 +126,11 @@ def parse_miner_endpoint(target: str, port: Optional[int] = None, protocol: Opti
     use_tls = proto == "stratum+ssl" or (proto == "nicehash" and int(resolved_port) in (443, 33443))
     formatted_host = f"[{resolved_host}]" if ":" in resolved_host else resolved_host
     normalized_target = raw
-    if proto == "http" and not raw.startswith("http"):
-        normalized_target = f"http://{formatted_host}:{resolved_port}"
+    if proto in ("http", "ai_inference", "compute_rental", "nvml_http") and not raw.startswith("http"):
+        if proto == "ai_inference" and int(resolved_port) == 11434:
+            normalized_target = f"http://{formatted_host}:{resolved_port}/api/tags"
+        else:
+            normalized_target = f"http://{formatted_host}:{resolved_port}"
     elif proto in ("stratum", "stratum+ssl", "nicehash") and "://" not in raw:
         scheme = "stratum+ssl" if use_tls else "stratum+tcp"
         normalized_target = f"{scheme}://{formatted_host}:{resolved_port}"
@@ -459,9 +462,77 @@ def _query_stratum_probe(
 
 
 def parse_http_miner_json(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """Normalize generic miner HTTP JSON responses without inventing absent fields."""
+    """Normalize generic miner, GPU (T-Rex/LolMiner/NVML), or AI Compute HTTP JSON responses."""
     if any(k in payload for k in ("SUMMARY", "STATS", "summary", "stats")):
         return parse_cgminer_response(json.dumps(payload))
+
+    # Ollama (/api/tags) or OpenAI/vLLM (/v1/models) AI Inference node
+    if isinstance(payload.get("models"), list) or (payload.get("object") == "list" and isinstance(payload.get("data"), list)):
+        models_list = payload.get("models") if isinstance(payload.get("models"), list) else payload.get("data", [])
+        model_names = [
+            str(m.get("name") or m.get("id") or "")
+            for m in models_list
+            if isinstance(m, dict)
+        ]
+        count = len(models_list)
+        label = f"{count} AI Model{'s' if count != 1 else ''} Ready" if count else "AI Engine Idle"
+        return {
+            "online": True,
+            "status": "AI_READY" if count else "IDLE",
+            "detected_model": model_names[0] if model_names else "AI Inference GPU Node",
+            "hashrate": float(count),
+            "hashrate_display": label,
+            "hashrate_unit": "models",
+            "temps_c": [],
+            "temp_max_c": None,
+            "temp_avg_c": None,
+            "fans_rpm": [],
+            "fan_avg_rpm": None,
+            "power_w": None,
+            "accepted_shares": None,
+            "rejected_shares": None,
+            "hw_errors": None,
+            "uptime_sec": None,
+            "pool_url": None,
+            "pool_worker": None,
+        }
+
+    # Multi-GPU JSON summary (T-Rex / LolMiner / NVML Exporter)
+    if isinstance(payload.get("gpus"), list) and payload["gpus"]:
+        gpu_rows = [g for g in payload["gpus"] if isinstance(g, dict)]
+        temps = [round(float(g.get("temperature")), 1) for g in gpu_rows if isinstance(g.get("temperature"), (int, float))]
+        fans = [int(g.get("fan_speed")) for g in gpu_rows if isinstance(g.get("fan_speed"), (int, float))]
+        powers = [float(g.get("power")) for g in gpu_rows if isinstance(g.get("power"), (int, float))]
+        hr_sum = sum(float(g.get("hashrate")) for g in gpu_rows if isinstance(g.get("hashrate"), (int, float)))
+        hr_display = payload.get("hashrate_display")
+        if not hr_display:
+            if hr_sum >= 1_000_000:
+                hr_display = f"{hr_sum / 1_000_000:.2f} MH/s"
+            elif hr_sum > 0:
+                hr_display = f"{hr_sum:.2f} H/s"
+            else:
+                hr_display = f"{len(gpu_rows)} GPU{'s' if len(gpu_rows) != 1 else ''} Active"
+        first_name = str(gpu_rows[0].get("name") or payload.get("model") or "GPU Compute Node").strip()
+        return {
+            "online": True,
+            "status": str(payload.get("status") or "ONLINE").upper(),
+            "detected_model": first_name,
+            "hashrate": round(hr_sum, 2) if hr_sum > 0 else float(len(gpu_rows)),
+            "hashrate_display": str(hr_display),
+            "hashrate_unit": str(payload.get("hashrate_unit") or ("H/s" if hr_sum > 0 else "GPUs")),
+            "temps_c": temps,
+            "temp_max_c": round(max(temps), 1) if temps else None,
+            "temp_avg_c": round(sum(temps) / len(temps), 1) if temps else None,
+            "fans_rpm": fans,
+            "fan_avg_rpm": round(sum(fans) / len(fans)) if fans else None,
+            "power_w": round(sum(powers), 1) if powers else None,
+            "accepted_shares": payload.get("accepted_count") or payload.get("accepted_shares"),
+            "rejected_shares": payload.get("rejected_count") or payload.get("rejected_shares"),
+            "hw_errors": payload.get("hw_errors"),
+            "uptime_sec": payload.get("uptime"),
+            "pool_url": (payload.get("active_pool") or {}).get("url") if isinstance(payload.get("active_pool"), dict) else payload.get("pool_url"),
+            "pool_worker": (payload.get("active_pool") or {}).get("user") if isinstance(payload.get("active_pool"), dict) else payload.get("pool_worker"),
+        }
 
     raw_hr = payload.get("hashrate") or payload.get("hashrate_5s") or payload.get("rate")
     hr_num: Optional[float] = None
@@ -527,6 +598,13 @@ def poll_miner_ip(
         "port": port,
         "protocol": protocol,
         "target": parsed["target"],
+        "device_kind": str(miner.get("device_kind") or "asic").strip().lower(),
+        "workload_mode": str(miner.get("workload_mode") or "mining").strip().lower(),
+        "compute_provider": str(miner.get("compute_provider") or "").strip() or None,
+        "vram_gb": miner.get("vram_gb"),
+        "power_limit_w": miner.get("power_limit_w"),
+        "wallet_masked": miner.get("wallet_masked"),
+        "has_secret": bool(miner.get("has_secret", False)),
         "model": str(miner.get("model") or "Antminer / ASIC").strip(),
         "owner_id": miner.get("owner_id"),
         "owner_email": miner.get("owner_email"),
@@ -560,9 +638,12 @@ def poll_miner_ip(
 
     try:
         resolved_ips = _resolve_and_check_miner_host(host, allow_loopback=loopback_allowed)
-        if protocol == "http":
+        if protocol in ("http", "ai_inference", "compute_rental", "nvml_http"):
             url = base["target"] if base["target"].startswith(("http://", "https://")) else f"http://{host}:{port}/api/v1/summary"
-            req = urllib.request.Request(url, headers={"Accept": "application/json"})
+            headers = {"Accept": "application/json"}
+            if miner.get("api_key"):
+                headers["Authorization"] = f"Bearer {miner['api_key']}"
+            req = urllib.request.Request(url, headers=headers)
             opener = urllib.request.build_opener(
                 urllib.request.ProxyHandler({}),
                 SafeMinerRedirectHandler(allow_loopback=loopback_allowed),

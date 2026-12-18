@@ -595,10 +595,24 @@ class MonitorCoordinator:
         return [m for m in items if m.get("owner_id") == uid]
 
     def poll_miners_now(self, actor: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
-        """Poll all enabled real miner IPs concurrently and return entries visible to actor."""
+        """Poll all enabled real ASIC/GPU IPs concurrently using decrypted vault credentials in memory."""
         with self._miners_lock:
             configured = miner_poller.load_miners(self.miners_path)
-        polled = miner_poller.poll_all_miners(configured)
+        runtime_targets: List[Dict[str, Any]] = []
+        for item in configured:
+            entry = dict(item)
+            dev_id = entry.get("id") or f"{entry.get('ip')}:{entry.get('port', 4028)}"
+            try:
+                sec = self.iam.decrypt_device_secret(str(dev_id))
+                if sec:
+                    if sec.get("api_key"):
+                        entry["api_key"] = sec["api_key"]
+                    if sec.get("password"):
+                        entry["password"] = sec["password"]
+            except Exception:  # noqa: BLE001
+                pass
+            runtime_targets.append(entry)
+        polled = miner_poller.poll_all_miners(runtime_targets)
         with self._miners_lock:
             current_ids = {m.get("id") or f"{m.get('ip')}:{m.get('port', 4028)}" for m in miner_poller.load_miners(self.miners_path)}
             self._live_miners = [m for m in polled if m.get("id") in current_ids]
@@ -625,7 +639,15 @@ class MonitorCoordinator:
                         "port": m.get("port", 4028),
                         "protocol": m.get("protocol", "cgminer"),
                         "target": m.get("target") or m.get("ip"),
+                        "device_kind": m.get("device_kind", "asic"),
+                        "workload_mode": m.get("workload_mode", "mining"),
+                        "compute_provider": m.get("compute_provider"),
+                        "vram_gb": m.get("vram_gb"),
+                        "power_limit_w": m.get("power_limit_w"),
+                        "wallet_masked": m.get("wallet_masked"),
+                        "has_secret": bool(m.get("has_secret", False)),
                         "model": m.get("model", "Antminer / ASIC"),
+                        "pool_worker": m.get("pool_worker"),
                         "owner_id": m.get("owner_id"),
                         "owner_email": m.get("owner_email"),
                         "enabled": bool(m.get("enabled", True)),
@@ -659,6 +681,14 @@ class MonitorCoordinator:
         worker: Optional[str] = None,
         password: str = "x",
         actor: Optional[Dict[str, Any]] = None,
+        *,
+        device_kind: str = "asic",
+        workload_mode: str = "mining",
+        compute_provider: Optional[str] = None,
+        vram_gb: Optional[int] = None,
+        power_limit_w: Optional[int] = None,
+        wallet_address: Optional[str] = None,
+        api_key: Optional[str] = None,
     ) -> Dict[str, Any]:
         parsed = miner_poller.parse_miner_endpoint(target, port=port, protocol=protocol)
         is_admin = actor is None or actor.get("role") in iam_store.ADMIN_ROLES
@@ -666,9 +696,26 @@ class MonitorCoordinator:
         if ssrf_err:
             raise PermissionError(ssrf_err)
 
+        kind = "gpu" if str(device_kind or "").strip().lower() == "gpu" else "asic"
+        workload = str(workload_mode or ("ai_inference" if kind == "gpu" else "mining")).strip().lower()
+        if workload not in ("mining", "ai_inference", "compute_rental", "hybrid"):
+            workload = "ai_inference" if kind == "gpu" else "mining"
+
         miner_id = f"{parsed['host']}:{parsed['port']}"
         owner_id = actor.get("id") if actor else None
         owner_email = iam_store._actor_label(actor) if actor else None
+        secret_payload: Dict[str, Any] = {}
+        if password and password != "x":
+            secret_payload["password"] = password
+        if api_key and api_key.strip():
+            secret_payload["api_key"] = api_key.strip()
+        wallet_masked = self.iam.set_device_secret(
+            miner_id,
+            owner_id,
+            secret_payload,
+            wallet_address=wallet_address,
+        )
+        secret_meta = self.iam.get_device_secret_meta(miner_id)
         entry = {
             "id": miner_id,
             "name": name or parsed["host"],
@@ -676,21 +723,28 @@ class MonitorCoordinator:
             "port": parsed["port"],
             "protocol": parsed["protocol"],
             "target": parsed["target"],
-            "model": model or "Bitmain Antminer Z15 Pro",
+            "device_kind": kind,
+            "workload_mode": workload,
+            "compute_provider": (compute_provider or "").strip() or None,
+            "vram_gb": int(vram_gb) if vram_gb not in (None, "") else None,
+            "power_limit_w": int(power_limit_w) if power_limit_w not in (None, "") else None,
+            "wallet_masked": wallet_masked or secret_meta.get("walletMasked"),
+            "has_secret": bool(secret_meta.get("hasSecret")),
+            "model": model or ("NVIDIA GPU Compute Node" if kind == "gpu" else "Bitmain Antminer Z15 Pro"),
             "pool_worker": worker.strip() if isinstance(worker, str) and worker.strip() else None,
             "owner_id": owner_id,
             "owner_email": owner_email,
             "allow_loopback": bool(is_admin),
             "enabled": True,
         }
-        # Probe with optional runtime pool password without persisting pool password to miners.json
-        probe_entry = {**entry, "password": password or "x"}
+        # Probe with optional runtime secret without persisting plaintext credentials to miners.json
+        probe_entry = {**entry, "password": password or "x", "api_key": (api_key or "").strip() or None}
         with self._miners_lock:
             existing = miner_poller.load_miners(self.miners_path)
             for item in existing:
                 item_id = item.get("id") or f"{item.get('ip')}:{item.get('port', 4028)}"
                 if item_id == miner_id and not is_admin and item.get("owner_id") != owner_id:
-                    raise PermissionError("This miner IP:port is already registered")
+                    raise PermissionError("This endpoint is already registered by another operator")
             filtered = [m for m in existing if (m.get("id") or f"{m.get('ip')}:{m.get('port', 4028)}") != miner_id]
             filtered.append(entry)
             miner_poller.save_miners(self.miners_path, filtered)
@@ -707,7 +761,119 @@ class MonitorCoordinator:
                 self._live_miners = cached
                 self._miners_polled_at = time.strftime("%Y-%m-%d %H:%M:%S")
         if actor:
-            self.iam.record_audit(iam_store._actor_label(actor), "MINER_ADDED", f"{miner_id} ({entry['name']} · {entry['protocol']})")
+            self.iam.record_audit(
+                iam_store._actor_label(actor),
+                f"{kind.upper()}_ADDED",
+                f"{miner_id} ({entry['name']} · {entry['protocol']} · {workload})",
+            )
+        return polled
+
+    def update_miner(
+        self,
+        miner_id: str,
+        actor: Optional[Dict[str, Any]] = None,
+        *,
+        name: Optional[str] = None,
+        model: Optional[str] = None,
+        protocol: Optional[str] = None,
+        target: Optional[str] = None,
+        worker: Optional[str] = None,
+        workload_mode: Optional[str] = None,
+        compute_provider: Optional[str] = None,
+        vram_gb: Optional[int] = None,
+        power_limit_w: Optional[int] = None,
+        wallet_address: Optional[str] = None,
+        api_key: Optional[str] = None,
+        password: Optional[str] = None,
+        enabled: Optional[bool] = None,
+    ) -> Dict[str, Any]:
+        needle = miner_id.strip()
+        is_admin = actor is None or actor.get("role") in iam_store.ADMIN_ROLES
+        updated_entry: Optional[Dict[str, Any]] = None
+
+        with self._miners_lock:
+            existing = miner_poller.load_miners(self.miners_path)
+            next_list: List[Dict[str, Any]] = []
+            for item in existing:
+                item_id = item.get("id") or f"{item.get('ip')}:{item.get('port', 4028)}"
+                if item_id == needle or item.get("ip") == needle:
+                    if not is_admin and item.get("owner_id") != (actor or {}).get("id"):
+                        raise PermissionError("You can only configure your own devices")
+                    m_copy = dict(item)
+                    if target and target.strip():
+                        parsed = miner_poller.parse_miner_endpoint(target.strip(), protocol=protocol or m_copy.get("protocol"))
+                        ssrf_err = miner_poller.check_safe_miner_host(parsed["host"], allow_loopback=is_admin)
+                        if ssrf_err:
+                            raise PermissionError(ssrf_err)
+                        m_copy["ip"] = parsed["host"]
+                        m_copy["port"] = parsed["port"]
+                        m_copy["protocol"] = parsed["protocol"]
+                        m_copy["target"] = parsed["target"]
+                    elif protocol and protocol.strip():
+                        m_copy["protocol"] = protocol.strip().lower()
+                    if name is not None and name.strip():
+                        m_copy["name"] = name.strip()
+                    if model is not None and model.strip():
+                        m_copy["model"] = model.strip()
+                    if worker is not None:
+                        m_copy["pool_worker"] = worker.strip() or None
+                    if workload_mode is not None and workload_mode.strip():
+                        w = workload_mode.strip().lower()
+                        if w in ("mining", "ai_inference", "compute_rental", "hybrid"):
+                            m_copy["workload_mode"] = w
+                    if compute_provider is not None:
+                        m_copy["compute_provider"] = compute_provider.strip() or None
+                    if vram_gb not in (None, ""):
+                        m_copy["vram_gb"] = int(vram_gb)
+                    if power_limit_w not in (None, ""):
+                        m_copy["power_limit_w"] = int(power_limit_w)
+                    if enabled is not None:
+                        m_copy["enabled"] = bool(enabled)
+
+                    secret_patch: Dict[str, Any] = {}
+                    if password and password != "x":
+                        secret_patch["password"] = password
+                    if api_key and api_key.strip():
+                        secret_patch["api_key"] = api_key.strip()
+                    masked = self.iam.set_device_secret(
+                        str(m_copy.get("id") or item_id),
+                        m_copy.get("owner_id"),
+                        secret_patch,
+                        wallet_address=wallet_address,
+                    )
+                    meta = self.iam.get_device_secret_meta(str(m_copy.get("id") or item_id))
+                    m_copy["wallet_masked"] = masked or m_copy.get("wallet_masked") or meta.get("walletMasked")
+                    m_copy["has_secret"] = bool(meta.get("hasSecret") or m_copy.get("has_secret"))
+                    updated_entry = m_copy
+                    next_list.append(m_copy)
+                else:
+                    next_list.append(item)
+            if updated_entry is None:
+                raise ValueError("Device not found")
+            miner_poller.save_miners(self.miners_path, next_list)
+
+        probe_cfg = dict(updated_entry)
+        try:
+            sec = self.iam.decrypt_device_secret(str(updated_entry.get("id")))
+            if sec:
+                if sec.get("api_key"):
+                    probe_cfg["api_key"] = sec["api_key"]
+                if sec.get("password"):
+                    probe_cfg["password"] = sec["password"]
+        except Exception:  # noqa: BLE001
+            pass
+        polled = miner_poller.poll_miner_ip(probe_cfg, allow_loopback=bool(updated_entry.get("allow_loopback", is_admin)))
+        with self._miners_lock:
+            cached = [m for m in self._live_miners if m.get("id") != updated_entry.get("id")]
+            cached.append(polled)
+            self._live_miners = cached
+            self._miners_polled_at = time.strftime("%Y-%m-%d %H:%M:%S")
+        if actor:
+            self.iam.record_audit(
+                iam_store._actor_label(actor),
+                f"{str(updated_entry.get('device_kind') or 'asic').upper()}_CONFIGURED",
+                f"{updated_entry.get('id')} ({updated_entry.get('workload_mode')})",
+            )
         return polled
 
     def diagnose_miner(
@@ -791,6 +957,7 @@ class MonitorCoordinator:
                 if matched:
                     if not is_admin and m.get("owner_id") != (actor or {}).get("id"):
                         raise PermissionError("You can only remove your own miner devices")
+                    self.iam.delete_device_secret(str(item_id))
                 else:
                     kept.append(m)
             miner_poller.save_miners(self.miners_path, kept)
@@ -826,6 +993,7 @@ class MonitorCoordinator:
             ],
             "interval_seconds": int(cfg.get("interval_seconds", 120)),
             "zip_project": snap.get("zip_project"),
+            "database": self.iam.get_database_status(),
             "audit": self.iam.list_audit_logs(),
         }
 
@@ -895,6 +1063,8 @@ class MonitorCoordinator:
                 "ip": "LAN Protected",
                 "port": 0,
                 "protocol": m.get("protocol", "cgminer"),
+                "device_kind": m.get("device_kind", "asic"),
+                "workload_mode": m.get("workload_mode", "mining"),
                 "target": "protected",
                 "model": m.get("model", "Antminer / ASIC"),
                 "enabled": bool(m.get("enabled", True)),
@@ -1143,9 +1313,9 @@ def make_handler(coordinator: MonitorCoordinator) -> type[BaseHTTPRequestHandler
         def _session_cookie_header(self, token: str, clear: bool = False) -> str:
             secure = "; Secure" if os.environ.get("MINERIOT_COOKIE_SECURE", "").strip().lower() in ("1", "true", "yes") else ""
             if clear:
-                return f"{iam_store.SESSION_COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0{secure}"
+                return f"{iam_store.SESSION_COOKIE_NAME}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0{secure}"
             return (
-                f"{iam_store.SESSION_COOKIE_NAME}={token}; HttpOnly; SameSite=Lax; "
+                f"{iam_store.SESSION_COOKIE_NAME}={token}; HttpOnly; SameSite=Strict; "
                 f"Path=/; Max-Age={iam_store.SESSION_TTL_SECONDS}{secure}"
             )
 
@@ -1351,6 +1521,12 @@ def make_handler(coordinator: MonitorCoordinator) -> type[BaseHTTPRequestHandler
                 if admin is None:
                     return
                 self._send_json(coordinator.get_admin_overview(), no_store=True)
+                return
+            if req_path == "/api/admin/database":
+                admin = self._require_admin()
+                if admin is None:
+                    return
+                self._send_json({"ok": True, "database": coordinator.iam.get_database_status()}, no_store=True)
                 return
             if req_path == "/api/snapshot":
                 user = self._require_user()
@@ -1771,28 +1947,87 @@ def make_handler(coordinator: MonitorCoordinator) -> type[BaseHTTPRequestHandler
                 except ValueError as exc:
                     self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST, no_store=True)
                 return
+            if req_path == "/api/admin/database/action":
+                admin = self._require_admin()
+                if admin is None:
+                    return
+                try:
+                    res = coordinator.iam.run_database_maintenance(
+                        actor=admin,
+                        action=str(body.get("action") or "integrity_check"),
+                    )
+                    self._send_json({"ok": True, **res}, no_store=True)
+                except ValueError as exc:
+                    self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST, no_store=True)
+                return
 
-            # Device & Miner controls
+            # Device & Miner controls (ASIC + GPU / AI Compute)
             if req_path == "/api/miners":
                 user = self._require_operator_or_admin()
                 if user is None:
                     return
                 target = str(body.get("target") or body.get("ip") or "").strip()
                 if not target:
-                    self._send_json({"error": "Miner IP or URL required"}, status=HTTPStatus.BAD_REQUEST)
+                    self._send_json({"error": "Endpoint IP or URL required"}, status=HTTPStatus.BAD_REQUEST)
                     return
                 try:
                     raw_port = body.get("port")
                     port_val = int(raw_port) if raw_port not in (None, "") else None
+                    raw_vram = body.get("vramGb") or body.get("vram_gb")
+                    raw_pwl = body.get("powerLimitW") or body.get("power_limit_w")
                     polled = coordinator.add_miner(
                         name=str(body.get("name") or "").strip(),
                         target=target,
                         port=port_val,
                         protocol=str(body.get("protocol") or "").strip() or None,
-                        model=str(body.get("model") or "Bitmain Antminer Z15 Pro").strip(),
+                        model=str(body.get("model") or "").strip(),
                         worker=str(body.get("worker") or body.get("pool_worker") or "").strip() or None,
                         password=str(body.get("password") or "x"),
                         actor=user,
+                        device_kind=str(body.get("deviceKind") or body.get("device_kind") or "asic"),
+                        workload_mode=str(body.get("workloadMode") or body.get("workload_mode") or "mining"),
+                        compute_provider=str(body.get("computeProvider") or body.get("compute_provider") or "") or None,
+                        vram_gb=int(raw_vram) if raw_vram not in (None, "") else None,
+                        power_limit_w=int(raw_pwl) if raw_pwl not in (None, "") else None,
+                        wallet_address=str(body.get("walletAddress") or body.get("wallet_address") or "") or None,
+                        api_key=str(body.get("apiKey") or body.get("api_key") or "") or None,
+                    )
+                    self._send_json(
+                        {"ok": True, "miner": polled, "miners": coordinator.get_live_miners(actor=user)["miners"]},
+                        no_store=True,
+                    )
+                except PermissionError as exc:
+                    self._send_json({"error": str(exc)}, status=HTTPStatus.FORBIDDEN, no_store=True)
+                except ValueError as exc:
+                    self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST, no_store=True)
+                return
+            if req_path == "/api/miners/update":
+                user = self._require_operator_or_admin()
+                if user is None:
+                    return
+                miner_id = str(body.get("id") or body.get("ip") or "").strip()
+                if not miner_id:
+                    self._send_json({"error": "Device ID is required"}, status=HTTPStatus.BAD_REQUEST)
+                    return
+                try:
+                    raw_vram = body.get("vramGb") if "vramGb" in body else body.get("vram_gb")
+                    raw_pwl = body.get("powerLimitW") if "powerLimitW" in body else body.get("power_limit_w")
+                    polled = coordinator.update_miner(
+                        miner_id,
+                        actor=user,
+                        name=body.get("name"),
+                        model=body.get("model"),
+                        protocol=body.get("protocol"),
+                        target=body.get("target"),
+                        worker=body.get("worker") if "worker" in body else body.get("pool_worker"),
+                        workload_mode=body.get("workloadMode") if "workloadMode" in body else body.get("workload_mode"),
+                        compute_provider=body.get("computeProvider") if "computeProvider" in body else body.get("compute_provider"),
+                        vram_gb=int(raw_vram) if raw_vram not in (None, "") else None,
+                        power_limit_w=int(raw_pwl) if raw_pwl not in (None, "") else None,
+                        wallet_address=body.get("walletAddress") if "walletAddress" in body else body.get("wallet_address"),
+                        api_key=body.get("apiKey") if "apiKey" in body else body.get("api_key"),
+                        password=body.get("password"),
+                        enabled=body.get("enabled") if "enabled" in body else None,
                     )
                     self._send_json(
                         {"ok": True, "miner": polled, "miners": coordinator.get_live_miners(actor=user)["miners"]},

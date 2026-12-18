@@ -527,11 +527,6 @@
       transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .brand:hover .brand-logo-img { transform: scale(1.06) rotate(-1.5deg); }
-    .dot {
-      width: 8px; height: 8px; border-radius: 50%; background: var(--green);
-      box-shadow: 0 0 10px var(--green); animation: pulse 2s infinite; flex-shrink: 0;
-    }
-    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.88); } }
     .brand h1 { font-size: 14.5px; margin: 0; font-weight: 800; letter-spacing: 0.03em; }
     .sub { font-size: 11px; color: var(--muted); }
     .controls { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
@@ -1246,7 +1241,6 @@
             </svg>
           </button>
           <button type="button" class="brand-home-btn" id="brandHomeBtn" aria-label="MINERIOT Home Feed">
-            <span class="dot" id="liveDot"></span>
             <h1 class="mineriot-metal-name brand-heading-title">MINERIOT</h1>
           </button>
         </div>
@@ -1530,8 +1524,21 @@
     let asicLabelDraft = "";
     let asicModelDraft = "Bitmain Antminer Z15 Pro";
     let asicWorkerDraft = "";
+    let asicWalletDraft = "";
     let asicFeedback = null;
     let asicDiagReport = null;
+    let gpuAddProtocol = "ai_inference";
+    let gpuWorkloadDraft = "ai_inference";
+    let gpuProviderDraft = "";
+    let gpuTargetDraft = "";
+    let gpuLabelDraft = "";
+    let gpuModelDraft = "NVIDIA RTX 4090 24GB";
+    let gpuVramDraft = "24";
+    let gpuPowerLimitDraft = "450";
+    let gpuWalletDraft = "";
+    let gpuFeedback = null;
+    let gpuDiagReport = null;
+    let editingDeviceId = null;
     let scrollSpyObserver = null;
     let isProgrammaticScroll = false;
     if (new URLSearchParams(location.search).get("invite")) {
@@ -1871,7 +1878,6 @@
     function setSyncAnimation(active) {
       if (topSyncBar) topSyncBar.classList.toggle("is-syncing", Boolean(active));
       if (refreshSpinner) refreshSpinner.classList.toggle("is-spinning", Boolean(active));
-      if (liveDot) liveDot.classList.toggle("is-syncing", Boolean(active));
       if (refreshBtn) refreshBtn.disabled = Boolean(active);
     }
 
@@ -1922,13 +1928,12 @@
       }
 
       if (!user) {
-        const showBootstrap = !authStatus.hasAdmin;
         const prefillInvite = new URLSearchParams(location.search).get("invite") || "";
         return `
           <section class="widget" data-section-tab="account">
             <div class="widget-head">
               <h2 class="widget-title">Account</h2>
-              <span class="pill">${showBootstrap ? "Founder & CTO Setup Available" : "IAM RBAC Active"}</span>
+              <span class="pill">IAM RBAC Active</span>
             </div>
             ${feedbackHtml}
             <div class="account-grid">
@@ -1937,7 +1942,6 @@
                   <button type="button" class="tab-btn ${authMode === "login" ? "active" : ""}" data-auth-mode="login">Login</button>
                   <button type="button" class="tab-btn ${authMode === "register" ? "active" : ""}" data-auth-mode="register">Sign Up</button>
                   <button type="button" class="tab-btn ${authMode === "invite" ? "active" : ""}" data-auth-mode="invite">Accept Invite</button>
-                  ${showBootstrap ? `<button type="button" class="tab-btn ${authMode === "admin" ? "active" : ""}" data-auth-mode="admin">Founder &amp; CTO Setup</button>` : ""}
                 </div>
                 <form id="iamAccountForm" class="form-stack">
                   ${authMode === "login" ? `
@@ -1949,18 +1953,12 @@
                     <input id="authEmail" type="email" placeholder="Email Address" required autocomplete="email" />
                     <input id="authPass" type="password" placeholder="Password (min 8 chars)" required minlength="8" autocomplete="new-password" />
                     <button type="submit" class="primary">Sign Up</button>
-                  ` : authMode === "invite" ? `
+                  ` : `
                     <input id="authInviteToken" type="text" value="${esc(prefillInvite)}" placeholder="Invite Token (mri_...)" required />
                     <input id="authName" type="text" placeholder="Full Name" required />
                     <input id="authEmail" type="email" placeholder="Invited Email Address" required autocomplete="email" />
                     <input id="authPass" type="password" placeholder="Create Password (min 8 chars)" required minlength="8" autocomplete="new-password" />
                     <button type="submit" class="primary">Accept Invite &amp; Join</button>
-                  ` : `
-                    <input id="authName" type="text" placeholder="Founder Name (e.g. Awanish Tripathi)" required />
-                    <input id="authEmail" type="email" placeholder="Founder & CTO Email" required />
-                    <input id="authPass" type="password" placeholder="Strong Master Password (min 8 chars)" required minlength="8" />
-                    <input id="authSetupKey" type="text" placeholder="Server Bootstrap Setup Key" required />
-                    <button type="submit" class="primary">Claim Global Admin (Founder &amp; CTO)</button>
                   `}
                 </form>
               </div>
@@ -2107,14 +2105,62 @@
                 </div>
                 ${invitesRows || `<div class="sub">No active invitations yet.</div>`}
               </div>
+
+              <div class="settings-card">
+                <div class="setting-label">Setup User Account (Direct Provisioning)</div>
+                <form id="adminCreateUserForm" class="form-stack">
+                  <input id="newUserNameInput" type="text" placeholder="Display Name (e.g. Fleet Ops)" required />
+                  <input id="newUserUsernameInput" type="text" placeholder="Username (e.g. ops_lead)" />
+                  <input id="newUserEmailInput" type="email" placeholder="Email Address (optional if username given)" />
+                  <select id="newUserRoleSelect" aria-label="New account RBAC role">
+                    <option value="viewer">Viewer Member</option>
+                    <option value="operator" selected>Fleet Operator (ASIC/GPU Control)</option>
+                    <option value="sec_auditor">Security Auditor</option>
+                    ${canInviteAdmin ? `<option value="admin">Workspace Admin</option>` : ""}
+                  </select>
+                  <input id="newUserPassInput" type="password" placeholder="Initial Password (min 8 chars)" required minlength="8" />
+                  <button type="submit" class="primary">+ Create User Account</button>
+                </form>
+              </div>
             </div>
 
-            <div class="settings-card" style="margin-top:4px;">
-              <div class="settings-row">
-                <div class="setting-label">Enterprise IAM Directory · Users &amp; RBAC Roles</div>
-                <button type="button" data-auth-action="refresh-admin" style="padding:3px 9px;font-size:11px;">↻ Refresh Users</button>
+            <div class="account-grid" style="margin-top:4px;">
+              <div class="settings-card">
+                <div class="settings-row">
+                  <div class="setting-label">Enterprise IAM Directory · Users &amp; RBAC Roles</div>
+                  <button type="button" data-auth-action="refresh-admin" style="padding:3px 9px;font-size:11px;">↻ Refresh Users</button>
+                </div>
+                ${usersRows || `<div class="sub">Loading directory...</div>`}
               </div>
-              ${usersRows || `<div class="sub">Loading directory...</div>`}
+
+              <div class="settings-card">
+                <div class="settings-row">
+                  <div class="setting-label">Secure Local Database &amp; Encrypted Vault</div>
+                  <span class="pill ${adminOverview?.database?.integrityCheck === "ok" ? "ok" : "warn"}">${esc((adminOverview?.database?.journalMode || "WAL") + " · " + (adminOverview?.database?.integrityCheck || "OK").toUpperCase())}</span>
+                </div>
+                ${adminOverview?.database ? `
+                  <div class="kv-list">
+                    <div class="kv-item"><div class="kv-label">Engine &amp; KDF</div><div class="kv-val" style="font-size:11.5px;">SQLite ${esc(adminOverview.database.sqliteVersion)} · ${esc(adminOverview.database.passwordKdf)}</div></div>
+                    <div class="kv-item"><div class="kv-label">Vault Cipher</div><div class="kv-val" style="font-size:11.5px;">${adminOverview.database.vaultReady ? "AEAD HMAC-SHA256 Active" : "Initializing"}</div></div>
+                    <div class="kv-item"><div class="kv-label">Users / Devices</div><div class="kv-val">${esc(adminOverview.database.counts?.users ?? 0)} Users · ${esc(adminOverview.database.counts?.deviceSecrets ?? 0)} Vault Secrets</div></div>
+                    <div class="kv-item"><div class="kv-label">DB Size</div><div class="kv-val">${Math.max(1, Math.round((adminOverview.database.sizeBytes || 0) / 1024))} KB</div></div>
+                  </div>
+                ` : `<div class="sub">Loading database telemetry...</div>`}
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+                  <button type="button" data-db-action="integrity_check">✓ Integrity Check</button>
+                  <button type="button" data-db-action="backup">💾 Snapshot Backup</button>
+                  <button type="button" data-db-action="prune_sessions">🧹 Prune Sessions</button>
+                  <button type="button" data-db-action="vacuum">⚡ WAL Compact</button>
+                </div>
+                <div class="setting-label" style="margin-top:8px;">Recent Security Audit Trail</div>
+                <div style="max-height:150px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;">
+                  ${(adminOverview?.audit || []).slice(0, 8).map((a) => `
+                    <div class="sub" style="font-size:10.5px;border-bottom:1px solid var(--border);padding-bottom:3px;">
+                      <b>${esc(a.action)}</b> · ${esc(a.actorEmail)} → ${esc(a.target)}
+                    </div>
+                  `).join("") || `<div class="sub">No audit records yet.</div>`}
+                </div>
+              </div>
             </div>` : ""}
         </section>`;
     }
@@ -2173,7 +2219,9 @@
     function renderAsicFleetSection() {
       const user = authStatus && authStatus.currentUser;
       const canEdit = Boolean(user && ["founder_cto", "admin", "operator"].includes(user.role));
-      const allLive = (lastState && Array.isArray(lastState.live_miners)) ? lastState.live_miners : [];
+      const allLive = (lastState && Array.isArray(lastState.live_miners))
+        ? lastState.live_miners.filter((m) => (m.device_kind || "asic") !== "gpu")
+        : [];
       const q = (searchFilter || "").trim().toLowerCase();
       const visibleMiners = q
         ? allLive.filter((m) => `${m.name || ""} ${m.ip || ""} ${m.model || ""} ${m.protocol || ""} ${m.pool_url || ""}`.toLowerCase().includes(q))
@@ -2247,14 +2295,16 @@
             </div>
             <div class="coin-meta">${esc((m.protocol || "cgminer").toUpperCase())} · ${esc(m.ip)}:${esc(m.port)}</div>
             <div class="coin-val">${esc(isOnline ? (m.hashrate_display || "ONLINE") : "OFFLINE")}</div>
-            <div class="sub" style="font-size:10.5px;">${esc(m.model || "Antminer / ASIC")}${m.temp_max_c != null ? ` · ${esc(m.temp_max_c)}°C` : ""}${m.power_w != null ? ` · ${esc(m.power_w)}W` : ""}</div>
-            ${m.pool_url ? `<div class="sub" style="font-size:10px;">Pool: ${esc(m.pool_url)}${m.pool_worker ? ` (${esc(m.pool_worker)})` : ""}</div>` : ""}
+            <div class="sub" style="font-size:10.5px;">${esc(m.model || "Antminer / ASIC")}${m.temp_max_c != null ? ` · ${esc(m.temp_max_c)}°C` : ""}${m.power_w != null ? ` · ${esc(m.power_w)}W` : ""}${m.power_limit_w ? ` (Cap ${esc(m.power_limit_w)}W)` : ""}</div>
+            ${m.pool_url || m.wallet_masked ? `<div class="sub" style="font-size:10px;">${m.pool_url ? `Pool: ${esc(m.pool_url)}` : ""}${m.pool_worker ? ` (${esc(m.pool_worker)})` : ""}${m.wallet_masked ? ` · Wallet: ${esc(m.wallet_masked)}` : ""}${m.has_secret ? " · 🔒 Vault" : ""}</div>` : ""}
             ${m.error ? `<div class="sub" style="font-size:10px;color:var(--red);">${esc(m.error)}</div>` : ""}
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
               <button type="button" data-diagnose-miner="${esc(m.id)}" data-target="${esc(m.target || `${m.ip}:${m.port}`)}" data-proto="${esc(m.protocol || "cgminer")}" data-worker="${esc(m.pool_worker || "")}" style="padding:4px 8px;font-size:11px;">Diagnose</button>
+              ${canEdit ? `<button type="button" data-config-device="${esc(m.id)}" style="padding:4px 8px;font-size:11px;">Configure</button>` : ""}
               ${canEdit ? `<button type="button" data-toggle-miner="${esc(m.id)}" data-enabled="${isEnabled ? "1" : "0"}" style="padding:4px 8px;font-size:11px;">${isEnabled ? "Disconnect" : "Connect"}</button>` : ""}
               ${canEdit ? `<button type="button" class="del-btn" data-del-miner="${esc(m.id)}" style="padding:4px 8px;font-size:11px;">Remove</button>` : ""}
             </div>
+            ${editingDeviceId === m.id && canEdit ? renderDeviceConfigInline(m) : ""}
           </div>`;
       }).join("") : `
         <div class="settings-card">
@@ -2292,6 +2342,8 @@
               ).join("")}
             </select>
             ${protoMeta.showWorker ? `<input id="asicWorkerInput" type="text" placeholder="Worker / NiceHash BTC Address (optional)" value="${esc(asicWorkerDraft)}" />` : ""}
+            <input id="asicWalletInput" type="text" placeholder="Payout Wallet (encrypted in vault, optional)" value="${esc(asicWalletDraft)}" />
+            <input id="asicPasswordInput" type="password" placeholder="Pool Password / API Secret (encrypted, optional)" autocomplete="new-password" />
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button type="submit" class="primary" style="flex:1;">+ Add ASIC</button>
               <button type="button" id="asicDiagnoseBtn">Diagnose</button>
@@ -2300,6 +2352,189 @@
           ${!user ? `
             <div class="settings-row" style="background:var(--card-2);border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-top:4px;flex-wrap:wrap;">
               <span class="sub">Sign in as Operator, Admin, or Founder &amp; CTO to save and run live socket/Stratum diagnostics.</span>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="primary" data-jump-tab="account" style="padding:5px 10px;font-size:11px;">Login / Account</button>
+              </div>
+            </div>` : ""}
+          ${diagHtml}
+          <div class="coin-grid" style="margin-top:4px;">${cardsHtml}</div>
+        </section>`;
+    }
+
+    function renderDeviceConfigInline(dev) {
+      const isGpu = (dev.device_kind || "asic") === "gpu";
+      return `
+        <form class="deviceConfigForm form-stack" data-device-id="${esc(dev.id)}" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">
+          <div class="setting-label" style="font-size:11px;">Configure ${isGpu ? "GPU Node" : "ASIC Rig"} (Encrypted Vault)</div>
+          <input name="name" type="text" value="${esc(dev.name || "")}" placeholder="Device Label" />
+          <input name="worker" type="text" value="${esc(dev.pool_worker || "")}" placeholder="${isGpu ? "Provider Node ID / Worker" : "Pool Worker"}" />
+          <select name="workloadMode" aria-label="Workload Mode">
+            <option value="mining" ${(dev.workload_mode || "mining") === "mining" ? "selected" : ""}>Crypto Mining</option>
+            <option value="ai_inference" ${dev.workload_mode === "ai_inference" ? "selected" : ""}>AI Processing &amp; Inference</option>
+            <option value="compute_rental" ${dev.workload_mode === "compute_rental" ? "selected" : ""}>Compute Power Rental</option>
+            <option value="hybrid" ${dev.workload_mode === "hybrid" ? "selected" : ""}>Hybrid AI + Mining Auto-Switch</option>
+          </select>
+          <input name="powerLimitW" type="number" min="50" max="10000" value="${esc(dev.power_limit_w || "")}" placeholder="Power Cap (Watts)" />
+          <input name="walletAddress" type="text" placeholder="Update Payout Wallet (current: ${esc(dev.wallet_masked || "unset")})" />
+          <input name="apiKey" type="password" placeholder="Update Encrypted API Token / Pool Password" autocomplete="new-password" />
+          <div style="display:flex;gap:6px;">
+            <button type="submit" class="primary" style="flex:1;padding:6px;font-size:11px;">Save Config</button>
+            <button type="button" data-config-device="" style="padding:6px 10px;font-size:11px;">Cancel</button>
+          </div>
+        </form>`;
+    }
+
+    function renderGpuFleetSection() {
+      const user = authStatus && authStatus.currentUser;
+      const canEdit = Boolean(user && ["founder_cto", "admin", "operator"].includes(user.role));
+      const allGpus = (lastState && Array.isArray(lastState.live_miners))
+        ? lastState.live_miners.filter((m) => (m.device_kind || "asic") === "gpu")
+        : [];
+      const q = (searchFilter || "").trim().toLowerCase();
+      const visibleGpus = q
+        ? allGpus.filter((m) => `${m.name || ""} ${m.ip || ""} ${m.model || ""} ${m.protocol || ""} ${m.compute_provider || ""} ${m.workload_mode || ""}`.toLowerCase().includes(q))
+        : allGpus;
+
+      const protoMeta = {
+        ai_inference: {
+          label: "AI Inference / Ollama",
+          placeholder: "http://192.168.1.70:11434/api/tags or http://localhost:8000/v1/models",
+          presets: [
+            { name: "Ollama Local GPU", url: "http://127.0.0.1:11434/api/tags", model: "NVIDIA RTX 4090 24GB", provider: "Ollama Local AI", mode: "ai_inference" },
+            { name: "vLLM / OpenAI AI Server", url: "http://127.0.0.1:8000/v1/models", model: "NVIDIA H100 80GB", provider: "vLLM Inference", mode: "ai_inference" },
+          ],
+        },
+        compute_rental: {
+          label: "Compute Earning (Vast/RunPod/io.net)",
+          placeholder: "http://192.168.1.71:8080/summary or node URL",
+          presets: [
+            { name: "Vast.ai Compute Rig", url: "http://192.168.1.71:8080/summary", model: "NVIDIA RTX 5090 32GB", provider: "Vast.ai", mode: "compute_rental" },
+            { name: "RunPod / io.net Worker", url: "http://192.168.1.72:8080/summary", model: "NVIDIA A100 80GB", provider: "io.net / RunPod", mode: "compute_rental" },
+            { name: "Render / Akash AI Node", url: "http://192.168.1.73:8080/summary", model: "NVIDIA RTX 4090 24GB", provider: "Render Network", mode: "hybrid" },
+          ],
+        },
+        nvml_http: {
+          label: "Local GPU Telemetry (T-Rex/LolMiner/NVML)",
+          placeholder: "http://192.168.1.75:4067/summary",
+          presets: [
+            { name: "T-Rex GPU API (:4067)", url: "http://192.168.1.75:4067/summary", model: "NVIDIA RTX 4090 24GB", provider: "Local T-Rex", mode: "mining" },
+            { name: "LolMiner API (:4068)", url: "http://192.168.1.75:4068/summary", model: "AMD Radeon RX 7900 XTX 24GB", provider: "Local LolMiner", mode: "mining" },
+          ],
+        },
+        nicehash: {
+          label: "NiceHash GPU Stratum",
+          placeholder: "stratum+tcp://kawpow.auto.nicehash.com:9200",
+          presets: [
+            { name: "NiceHash KawPow", url: "stratum+tcp://kawpow.auto.nicehash.com:9200", model: "NVIDIA RTX 4090 24GB", provider: "NiceHash", mode: "mining" },
+            { name: "NiceHash Autolykos", url: "stratum+tcp://autolykos.auto.nicehash.com:9200", model: "NVIDIA RTX 5090 32GB", provider: "NiceHash", mode: "mining" },
+          ],
+        },
+      }[gpuAddProtocol] || { label: "AI Inference", placeholder: "http://192.168.1.70:11434/api/tags", presets: [] };
+
+      const fbHtml = gpuFeedback
+        ? `<div class="billing-msg ${gpuFeedback.type === "err" ? "is-err" : "is-ok"}" style="margin-bottom:8px;">${esc(gpuFeedback.text)}</div>`
+        : "";
+
+      const diagHtml = gpuDiagReport ? `
+        <div class="settings-card" style="margin-top:8px;border-color:${gpuDiagReport.healthy ? "rgba(52,211,153,0.45)" : "rgba(248,113,113,0.45)"};">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:12.5px;">GPU / AI Compute Diagnostic Report</strong>
+            <span class="pill ${gpuDiagReport.healthy ? "ok" : "err"}">${gpuDiagReport.healthy ? "HEALTHY" : "CHECK REQUIRED"}</span>
+          </div>
+          <div class="sub">${esc(gpuDiagReport.diagnosis || "")}</div>
+          <div class="kv-list">
+            ${(gpuDiagReport.checks || []).map((c) => `
+              <div class="kv-item">
+                <div class="kv-label">${esc(c.label)} · ${c.ok ? "PASS" : "FAIL"}</div>
+                <div class="kv-val" style="font-size:11.5px;color:${c.ok ? "var(--green)" : "var(--red)"};">${esc(c.detail)}</div>
+              </div>`).join("")}
+          </div>
+        </div>` : "";
+
+      const workloadBadge = {
+        ai_inference: "AI PROCESSING",
+        compute_rental: "COMPUTE EARNING",
+        hybrid: "HYBRID AI + MINING",
+        mining: "GPU MINING",
+      };
+
+      const cardsHtml = visibleGpus.length > 0 ? visibleGpus.map((m) => {
+        const isOnline = Boolean(m.online);
+        const isEnabled = m.enabled !== false;
+        const badgeCls = !isEnabled ? "warn" : (isOnline ? "ok" : "err");
+        return `
+          <div class="coin-card" data-toggle-key="livegpu:${esc(m.id)}">
+            <div class="coin-row-top">
+              <div class="coin-name">${esc(m.name || m.ip)}</div>
+              <span class="pill ${badgeCls}">${esc(m.status || (isOnline ? "ONLINE" : "OFFLINE"))}</span>
+            </div>
+            <div class="coin-meta">${esc(workloadBadge[m.workload_mode] || "GPU NODE")} · ${esc((m.protocol || "ai_inference").toUpperCase())}</div>
+            <div class="coin-val">${esc(isOnline ? (m.hashrate_display || "ONLINE") : "OFFLINE")}</div>
+            <div class="sub" style="font-size:10.5px;">${esc(m.model || "GPU Compute Rig")}${m.vram_gb ? ` · ${esc(m.vram_gb)}GB VRAM` : ""}${m.power_limit_w ? ` · Cap ${esc(m.power_limit_w)}W` : ""}${m.temp_max_c != null ? ` · ${esc(m.temp_max_c)}°C` : ""}</div>
+            ${m.compute_provider || m.wallet_masked ? `<div class="sub" style="font-size:10px;">${m.compute_provider ? `Provider: ${esc(m.compute_provider)}` : ""}${m.wallet_masked ? ` · Wallet: ${esc(m.wallet_masked)}` : ""}${m.has_secret ? " · 🔒 Vault" : ""}</div>` : ""}
+            ${m.error ? `<div class="sub" style="font-size:10px;color:var(--red);">${esc(m.error)}</div>` : ""}
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+              <button type="button" data-diagnose-gpu="${esc(m.id)}" data-target="${esc(m.target || `${m.ip}:${m.port}`)}" data-proto="${esc(m.protocol || "ai_inference")}" style="padding:4px 8px;font-size:11px;">Diagnose</button>
+              ${canEdit ? `<button type="button" data-config-device="${esc(m.id)}" style="padding:4px 8px;font-size:11px;">Configure</button>` : ""}
+              ${canEdit ? `<button type="button" data-toggle-miner="${esc(m.id)}" data-enabled="${isEnabled ? "1" : "0"}" style="padding:4px 8px;font-size:11px;">${isEnabled ? "Disconnect" : "Connect"}</button>` : ""}
+              ${canEdit ? `<button type="button" class="del-btn" data-del-miner="${esc(m.id)}" style="padding:4px 8px;font-size:11px;">Remove</button>` : ""}
+            </div>
+            ${editingDeviceId === m.id && canEdit ? renderDeviceConfigInline(m) : ""}
+          </div>`;
+      }).join("") : `
+        <div class="settings-card">
+          <strong style="font-size:12.5px;">No Live GPU / AI Compute Nodes Added Yet</strong>
+          <div class="sub">Add a local <b>Ollama / vLLM AI Inference GPU</b>, connect a decentralized <b>Vast.ai / RunPod / io.net / Render</b> compute-earning rig, or bind a local <b>NVML / T-Rex / NiceHash</b> GPU telemetry endpoint above.</div>
+        </div>`;
+
+      return `
+        <section class="widget" data-section-tab="gpu">
+          <div class="widget-head">
+            <h2 class="widget-title mineriot-metal-name">GPU Fleet · AI Processing &amp; Compute Power Earning</h2>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <span class="badge">${visibleGpus.length} Configured</span>
+              ${user ? `<button type="button" data-poll-miners="1" style="padding:4px 9px;font-size:11px;">↻ Poll Active GPUs</button>` : ""}
+            </div>
+          </div>
+          ${fbHtml}
+          <div class="auth-mode-tabs">
+            <button type="button" class="tab-btn ${gpuAddProtocol === "ai_inference" ? "active" : ""}" data-gpu-proto="ai_inference">🤖 AI Inference / Ollama</button>
+            <button type="button" class="tab-btn ${gpuAddProtocol === "compute_rental" ? "active" : ""}" data-gpu-proto="compute_rental">⚡ Compute Earning (Vast/RunPod)</button>
+            <button type="button" class="tab-btn ${gpuAddProtocol === "nvml_http" ? "active" : ""}" data-gpu-proto="nvml_http">🖥️ Local GPU API (T-Rex/NVML)</button>
+            <button type="button" class="tab-btn ${gpuAddProtocol === "nicehash" ? "active" : ""}" data-gpu-proto="nicehash">🌐 NiceHash GPU Stratum</button>
+          </div>
+          ${protoMeta.presets.length ? `
+            <div class="pill-row" style="margin-bottom:4px;">
+              <span class="sub">Quick Presets:</span>
+              ${protoMeta.presets.map((p) => `<button type="button" class="mode-pill" data-gpu-preset="${esc(p.url)}" data-gpu-preset-model="${esc(p.model)}" data-gpu-preset-provider="${esc(p.provider)}" data-gpu-preset-mode="${esc(p.mode)}">${esc(p.name)}</button>`).join("")}
+            </div>` : ""}
+          <form id="gpuFleetAddForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;align-items:center;">
+            <input id="gpuTargetInput" type="text" placeholder="${esc(protoMeta.placeholder)}" value="${esc(gpuTargetDraft)}" required />
+            <input id="gpuLabelInput" type="text" placeholder="Node Name (e.g. AI-Rig-01 4090)" value="${esc(gpuLabelDraft)}" />
+            <select id="gpuModelSelect" aria-label="GPU Model">
+              ${["NVIDIA RTX 5090 32GB", "NVIDIA RTX 4090 24GB", "NVIDIA H100 80GB", "NVIDIA A100 80GB", "NVIDIA RTX 4080 Super 16GB", "AMD Radeon RX 7900 XTX 24GB", "Multi-GPU AI Node"].map((mdl) =>
+                `<option value="${esc(mdl)}" ${gpuModelDraft === mdl ? "selected" : ""}>${esc(mdl)}</option>`
+              ).join("")}
+            </select>
+            <select id="gpuWorkloadSelect" aria-label="GPU Workload Mode">
+              <option value="ai_inference" ${gpuWorkloadDraft === "ai_inference" ? "selected" : ""}>Workload: AI Processing &amp; Inference</option>
+              <option value="compute_rental" ${gpuWorkloadDraft === "compute_rental" ? "selected" : ""}>Workload: Compute Power Earning</option>
+              <option value="hybrid" ${gpuWorkloadDraft === "hybrid" ? "selected" : ""}>Workload: Hybrid AI + Mining</option>
+              <option value="mining" ${gpuWorkloadDraft === "mining" ? "selected" : ""}>Workload: GPU Mining</option>
+            </select>
+            <input id="gpuProviderInput" type="text" placeholder="Compute Provider / Cluster (e.g. Vast.ai, Ollama)" value="${esc(gpuProviderDraft)}" />
+            <input id="gpuVramInput" type="number" min="4" max="2048" placeholder="Total VRAM (GB)" value="${esc(gpuVramDraft)}" />
+            <input id="gpuPowerLimitInput" type="number" min="50" max="10000" placeholder="Power Cap (W)" value="${esc(gpuPowerLimitDraft)}" />
+            <input id="gpuWalletInput" type="text" placeholder="Payout Wallet / Address (encrypted, optional)" value="${esc(gpuWalletDraft)}" />
+            <input id="gpuApiKeyInput" type="password" placeholder="Provider API Key / Auth Token (encrypted, optional)" autocomplete="new-password" />
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="submit" class="primary" style="flex:1;">+ Add GPU Node</button>
+              <button type="button" id="gpuDiagnoseBtn">Diagnose</button>
+            </div>
+          </form>
+          ${!user ? `
+            <div class="settings-row" style="background:var(--card-2);border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-top:4px;flex-wrap:wrap;">
+              <span class="sub">Sign in on Account as Operator or Founder &amp; CTO to connect, encrypt credentials, and configure GPU compute nodes.</span>
               <div style="display:flex;gap:6px;">
                 <button type="button" class="primary" data-jump-tab="account" style="padding:5px 10px;font-size:11px;">Login / Account</button>
               </div>
@@ -2319,14 +2554,16 @@
       setSyncAnimation(Boolean(state.is_refreshing));
       updatedAtEl.textContent = state.updated_at ? `Synced ${state.updated_at.replace("T", " ")}` : "";
       lanInfoEl.textContent = state.lan_url
-        ? `Phone / LAN: ${state.lan_url}`
-        : `Local: ${location.origin}`;
+        ? `LAN: ${state.lan_url}`
+        : "MINERIOT Live Telemetry";
 
       const hasRichMarkets = (state.sites || []).some((s) => s.parsed_markets && s.parsed_markets.coins && s.parsed_markets.coins.length);
       const chunks = [];
 
       if (activeTab === "asic") {
         chunks.push(renderAsicFleetSection());
+      } else if (activeTab === "gpu") {
+        chunks.push(renderGpuFleetSection());
       }
 
       for (const site of state.sites || []) {
@@ -2400,16 +2637,6 @@
                 email: document.getElementById("authEmail").value.trim(),
                 password: document.getElementById("authPass").value,
               };
-            } else {
-              endpoint = "/api/auth/register-admin";
-              payload = {
-                displayName: document.getElementById("authName").value.trim(),
-                email: document.getElementById("authEmail").value.trim(),
-                password: document.getElementById("authPass").value,
-                setupKey: document.getElementById("authSetupKey").value.trim(),
-                asFounder: true,
-                title: "Founder & CTO",
-              };
             }
             const res = await fetch(`${API_BASE}${endpoint}`, {
               method: "POST",
@@ -2463,10 +2690,13 @@
         const lblEl = document.getElementById("asicLabelInput");
         const mdlEl = document.getElementById("asicModelSelect");
         const wrkEl = document.getElementById("asicWorkerInput");
+        const walEl = document.getElementById("asicWalletInput");
+        const pwEl = document.getElementById("asicPasswordInput");
         tgtEl?.addEventListener("input", () => { asicTargetDraft = tgtEl.value; });
         lblEl?.addEventListener("input", () => { asicLabelDraft = lblEl.value; });
         mdlEl?.addEventListener("change", () => { asicModelDraft = mdlEl.value; });
         wrkEl?.addEventListener("input", () => { asicWorkerDraft = wrkEl.value; });
+        walEl?.addEventListener("input", () => { asicWalletDraft = walEl.value; });
 
         asicFleetForm.addEventListener("submit", async (e) => {
           e.preventDefault();
@@ -2482,11 +2712,15 @@
               credentials: "include",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
+                deviceKind: "asic",
+                workloadMode: "mining",
                 target: (tgtEl?.value || "").trim(),
                 name: (lblEl?.value || "").trim(),
                 model: mdlEl?.value || "Bitmain Antminer Z15 Pro",
                 protocol: asicAddProtocol,
                 worker: (wrkEl?.value || "").trim() || undefined,
+                walletAddress: (walEl?.value || "").trim() || undefined,
+                password: (pwEl?.value || "") || undefined,
               }),
             });
             const data = await res.json();
@@ -2501,6 +2735,7 @@
             asicTargetDraft = "";
             asicLabelDraft = "";
             asicWorkerDraft = "";
+            asicWalletDraft = "";
             await fetchSnapshot();
           } catch (err) {
             asicFeedback = { type: "err", text: err.message || "Failed to connect ASIC" };
@@ -2521,6 +2756,152 @@
             worker: (wrkEl?.value || "").trim() || undefined,
             name: (lblEl?.value || "").trim() || undefined,
           });
+        });
+      }
+
+      const gpuFleetForm = document.getElementById("gpuFleetAddForm");
+      if (gpuFleetForm) {
+        const gTgt = document.getElementById("gpuTargetInput");
+        const gLbl = document.getElementById("gpuLabelInput");
+        const gMdl = document.getElementById("gpuModelSelect");
+        const gWlk = document.getElementById("gpuWorkloadSelect");
+        const gPrv = document.getElementById("gpuProviderInput");
+        const gVrm = document.getElementById("gpuVramInput");
+        const gPwl = document.getElementById("gpuPowerLimitInput");
+        const gWal = document.getElementById("gpuWalletInput");
+        const gKey = document.getElementById("gpuApiKeyInput");
+        gTgt?.addEventListener("input", () => { gpuTargetDraft = gTgt.value; });
+        gLbl?.addEventListener("input", () => { gpuLabelDraft = gLbl.value; });
+        gMdl?.addEventListener("change", () => { gpuModelDraft = gMdl.value; });
+        gWlk?.addEventListener("change", () => { gpuWorkloadDraft = gWlk.value; });
+        gPrv?.addEventListener("input", () => { gpuProviderDraft = gPrv.value; });
+        gVrm?.addEventListener("input", () => { gpuVramDraft = gVrm.value; });
+        gPwl?.addEventListener("input", () => { gpuPowerLimitDraft = gPwl.value; });
+        gWal?.addEventListener("input", () => { gpuWalletDraft = gWal.value; });
+
+        gpuFleetForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          gpuFeedback = null;
+          if (!authStatus?.currentUser) {
+            gpuFeedback = { type: "err", text: "Sign in on Account first to save GPU compute nodes." };
+            if (lastState) render(lastState);
+            return;
+          }
+          try {
+            const res = await fetch(`${API_BASE}/api/miners`, {
+              method: "POST",
+              credentials: "include",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                deviceKind: "gpu",
+                target: (gTgt?.value || "").trim(),
+                name: (gLbl?.value || "").trim(),
+                model: gMdl?.value || "NVIDIA RTX 4090 24GB",
+                protocol: gpuAddProtocol,
+                workloadMode: gWlk?.value || gpuWorkloadDraft,
+                computeProvider: (gPrv?.value || "").trim() || undefined,
+                vramGb: gVrm?.value ? Number(gVrm.value) : undefined,
+                powerLimitW: gPwl?.value ? Number(gPwl.value) : undefined,
+                walletAddress: (gWal?.value || "").trim() || undefined,
+                apiKey: (gKey?.value || "").trim() || undefined,
+              }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Unable to add GPU node");
+            const m = data.miner || {};
+            gpuFeedback = {
+              type: m.online ? "ok" : "err",
+              text: m.online
+                ? `Connected ${m.name} (${m.hashrate_display || m.status}).`
+                : `Saved ${m.name || gTgt?.value} cleanly — status ${m.status || "OFFLINE"} (${m.error || "no response"}).`,
+            };
+            gpuTargetDraft = "";
+            gpuLabelDraft = "";
+            gpuWalletDraft = "";
+            await fetchSnapshot();
+          } catch (err) {
+            gpuFeedback = { type: "err", text: err.message || "Failed to connect GPU node" };
+            if (lastState) render(lastState);
+          }
+        });
+
+        document.getElementById("gpuDiagnoseBtn")?.addEventListener("click", async () => {
+          const targetVal = (gTgt?.value || "").trim();
+          if (!targetVal) {
+            gpuFeedback = { type: "err", text: "Enter an AI inference URL, compute endpoint, or IP to diagnose." };
+            if (lastState) render(lastState);
+            return;
+          }
+          await runLiveGpuDiagnose({
+            target: targetVal,
+            protocol: gpuAddProtocol,
+            name: (gLbl?.value || "").trim() || undefined,
+          });
+        });
+      }
+
+      document.querySelectorAll(".deviceConfigForm").forEach((cfgForm) => {
+        cfgForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const devId = cfgForm.getAttribute("data-device-id");
+          const fd = new FormData(cfgForm);
+          const payload = {
+            id: devId,
+            name: String(fd.get("name") || "").trim(),
+            worker: String(fd.get("worker") || "").trim(),
+            workloadMode: String(fd.get("workloadMode") || "mining"),
+            powerLimitW: fd.get("powerLimitW") ? Number(fd.get("powerLimitW")) : undefined,
+            walletAddress: String(fd.get("walletAddress") || "").trim() || undefined,
+            apiKey: String(fd.get("apiKey") || "").trim() || undefined,
+          };
+          const res = await fetch(`${API_BASE}/api/miners/update`, {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          if (res.ok) {
+            editingDeviceId = null;
+            if (activeTab === "gpu") gpuFeedback = { type: "ok", text: "GPU node configuration & vault credentials updated." };
+            else asicFeedback = { type: "ok", text: "ASIC configuration & vault credentials updated." };
+            await fetchSnapshot();
+          } else {
+            const msg = data.error || "Unable to save configuration";
+            if (activeTab === "gpu") gpuFeedback = { type: "err", text: msg };
+            else asicFeedback = { type: "err", text: msg };
+            if (lastState) render(lastState);
+          }
+        });
+      });
+
+      const createUserForm = document.getElementById("adminCreateUserForm");
+      if (createUserForm) {
+        createUserForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          authMsg = null;
+          try {
+            const res = await fetch(`${API_BASE}/api/admin/users`, {
+              method: "POST",
+              credentials: "include",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                displayName: document.getElementById("newUserNameInput").value.trim(),
+                username: document.getElementById("newUserUsernameInput").value.trim() || undefined,
+                email: document.getElementById("newUserEmailInput").value.trim() || undefined,
+                role: document.getElementById("newUserRoleSelect").value,
+                password: document.getElementById("newUserPassInput").value,
+                approved: true,
+              }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Unable to create user account");
+            authMsg = { type: "ok", text: `User ${data.user.displayName} (${data.user.roleLabel}) created.` };
+            await fetchAuthStatus();
+          } catch (err) {
+            authMsg = { type: "err", text: err.message || "Failed to setup user account" };
+            if (lastState) render(lastState);
+          }
         });
       }
 
@@ -2701,15 +3082,12 @@
           return;
         }
 
-        const priceInput = document.getElementById("fallbackPriceIdInput");
-        const customPrice = priceInput ? priceInput.value.trim() : "";
         const res = await fetch(`${API_BASE}/api/stripe/create-checkout-session`, {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             planId,
-            priceId: customPrice || undefined,
             returnUrl: `${location.origin}/?session_id={CHECKOUT_SESSION_ID}`,
           }),
         });
@@ -2776,9 +3154,9 @@
         { id: "pro", name: "Operator Pro", tagline: "Full NOC automation & alerts", priceLabel: "$29", interval: "month", popular: true, features: ["Unlimited LAN miners", "Incident alerts & tariff ledger"] },
         { id: "fleet", name: "Facility Enterprise", tagline: "Multi-site RBAC IAM & SLA", priceLabel: "$99", interval: "month", features: ["Multi-operator IAM roles", "Verified webhook audit trail"] },
       ];
-      const subBadge = stripeSubscription
-        ? `${esc(stripeSubscription.planName)} · ${esc(String(stripeSubscription.status || "").toUpperCase())}`
-        : "Telemetry Core (Free)";
+      const subBadge = stripeSubscription && stripeSubscription.status === "active"
+        ? `${esc(stripeSubscription.planName)} · ACTIVE`
+        : "";
       const msgHtml = stripeFeedback
         ? `<div class="billing-msg ${stripeFeedback.type === "err" ? "is-err" : "is-ok"}">${esc(stripeFeedback.text)}</div>`
         : "";
@@ -2799,17 +3177,36 @@
       return `
         <section class="widget">
           <div class="widget-head">
-            <h2 class="widget-title">MINERIOT Subscriptions &amp; Stripe Embedded Form 2 (${esc(stripeConfig?.stripeVersion || "2026-11-18.endive")})</h2>
-            <span class="badge">${subBadge}</span>
+            <h2 class="widget-title">MINERIOT Subscriptions</h2>
+            ${subBadge ? `<span class="badge">${subBadge}</span>` : ""}
           </div>
           ${msgHtml}
           <div class="billing-grid">${cardsHtml}</div>
-          <div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <input id="fallbackPriceIdInput" class="filter-input" style="max-width:280px;flex:1" placeholder="Optional sandbox price_... ID override" />
-            <span class="sub">Server integration ID: <b>${esc(stripeConfig?.integrationIdentifier || "custom_embedded_web_0002")}</b></span>
-          </div>
           <div id="checkout-form" class="billing-mount"></div>
         </section>`;
+    }
+
+    async function runLiveGpuDiagnose(payload) {
+      gpuFeedback = null;
+      if (!authStatus?.currentUser) {
+        gpuFeedback = { type: "err", text: "Sign in on Account to run GPU/AI endpoint diagnostics." };
+        if (lastState) render(lastState);
+        return;
+      }
+      try {
+        const res = await fetch(`${API_BASE}/api/miners/diagnose`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Diagnostic probe failed");
+        gpuDiagReport = data;
+      } catch (err) {
+        gpuFeedback = { type: "err", text: err.message || "Diagnostics error" };
+      }
+      if (lastState) render(lastState);
     }
 
     async function runLiveAsicDiagnose(payload) {
@@ -2844,6 +3241,64 @@
         asicAddProtocol = protoBtn.getAttribute("data-asic-proto") || "cgminer";
         asicFeedback = null;
         if (lastState) render(lastState);
+        return;
+      }
+
+      const gpuProtoBtn = target.closest("[data-gpu-proto]");
+      if (gpuProtoBtn) {
+        gpuAddProtocol = gpuProtoBtn.getAttribute("data-gpu-proto") || "ai_inference";
+        gpuFeedback = null;
+        if (lastState) render(lastState);
+        return;
+      }
+
+      const gpuPresetBtn = target.closest("[data-gpu-preset]");
+      if (gpuPresetBtn) {
+        gpuTargetDraft = gpuPresetBtn.getAttribute("data-gpu-preset") || "";
+        const pm = gpuPresetBtn.getAttribute("data-gpu-preset-model");
+        const pp = gpuPresetBtn.getAttribute("data-gpu-preset-provider");
+        const pmd = gpuPresetBtn.getAttribute("data-gpu-preset-mode");
+        if (pm) gpuModelDraft = pm;
+        if (pp) gpuProviderDraft = pp;
+        if (pmd) gpuWorkloadDraft = pmd;
+        gpuFeedback = null;
+        if (lastState) render(lastState);
+        return;
+      }
+
+      const cfgDevBtn = target.closest("[data-config-device]");
+      if (cfgDevBtn) {
+        e.stopPropagation();
+        const cid = cfgDevBtn.getAttribute("data-config-device") || "";
+        editingDeviceId = cid && editingDeviceId !== cid ? cid : null;
+        if (lastState) render(lastState);
+        return;
+      }
+
+      const dbActBtn = target.closest("[data-db-action]");
+      if (dbActBtn) {
+        e.stopPropagation();
+        const dbAct = dbActBtn.getAttribute("data-db-action");
+        const res = await fetch(`${API_BASE}/api/admin/database/action`, {
+          method: "POST", credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: dbAct }),
+        });
+        const data = await res.json();
+        authMsg = res.ok
+          ? { type: "ok", text: data.detail || "Database maintenance completed." }
+          : { type: "err", text: data.error || "Database maintenance failed." };
+        await fetchAuthStatus();
+        return;
+      }
+
+      const diagGpuBtn = target.closest("[data-diagnose-gpu]");
+      if (diagGpuBtn) {
+        e.stopPropagation();
+        await runLiveGpuDiagnose({
+          target: diagGpuBtn.getAttribute("data-target"),
+          protocol: diagGpuBtn.getAttribute("data-proto"),
+        });
         return;
       }
 
@@ -3260,12 +3715,11 @@
       const items = [
         { cat: "View", title: "Live Feed & Markets", meta: "Real-time stream", kind: "tab", tab: "all" },
         { cat: "View", title: "ASICs · Connect IP / Stratum / NiceHash / CGMiner", meta: "Manage & diagnose live ASIC rigs", kind: "tab", tab: "asic" },
-        { cat: "View", title: "GPU Benchmarks", meta: "GPU rigs", kind: "tab", tab: "gpu" },
-        { cat: "View", title: "Plans & Stripe Billing", meta: "Subscriptions", kind: "tab", tab: "billing" },
+        { cat: "View", title: "GPU Fleet · AI Processing & Compute Power", meta: "Ollama, Vast.ai, RunPod, NVML & GPUs", kind: "tab", tab: "gpu" },
+        { cat: "View", title: "Plans & Billing", meta: "MINERIOT Subscriptions", kind: "tab", tab: "billing" },
         { cat: "Account", title: "Account · Login", meta: "Credentials & Session", kind: "auth", mode: "login" },
         { cat: "Account", title: "Account · Sign Up", meta: "Create workspace user", kind: "auth", mode: "register" },
         { cat: "Account", title: "Account · Accept Invite", meta: "Redeem RBAC invite token", kind: "auth", mode: "invite" },
-        { cat: "Account", title: "Account · Founder & CTO Setup", meta: "Global Admin (*)", kind: "auth", mode: "admin-setup" },
         { cat: "Account", title: "Google SSO", meta: "Single Sign-On", kind: "auth", mode: "login" },
         { cat: "Settings", title: "Settings · AMOLED Theme", meta: "Black & cyan/copper 3D", kind: "theme", theme: "amoled" },
         { cat: "Settings", title: "Settings · Light Theme", meta: "Daylight high-contrast", kind: "theme", theme: "light" },

@@ -1062,6 +1062,142 @@ class MonitorTests(unittest.TestCase):
                 srv.shutdown()
                 srv.server_close()
 
+    def test_encrypted_vault_gpu_ai_compute_and_db_maintenance(self) -> None:
+        import http.client
+        import iam_store
+        from http.server import BaseHTTPRequestHandler
+
+        class MockOllamaHandler(BaseHTTPRequestHandler):
+            def do_GET(self) -> None:  # noqa: N802
+                payload = json.dumps({
+                    "models": [{"name": "llama3.1:70b"}, {"name": "qwen2.5-coder:32b"}]
+                }).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+                return
+
+        ollama_srv = ThreadingHTTPServer(("127.0.0.1", 0), MockOllamaHandler)
+        ollama_port = int(ollama_srv.server_address[1])
+        threading.Thread(target=ollama_srv.serve_forever, daemon=True).start()
+
+        with TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            cfg = tmp / "sites.json"
+            snap = tmp / "snap.json"
+            miners_file = tmp / "miners.json"
+            iam = iam_store.IamStore(tmp / "iam.db", tmp / "iam_bootstrap.key")
+            setup_key = iam.bootstrap_key_hint or ""
+            cfg.write_text(json.dumps({"interval_seconds": 60, "sites": []}), encoding="utf-8")
+
+            coord = dashboard_server.MonitorCoordinator(cfg, snap, port=0, miners_path=miners_file, iam=iam)
+            srv = ThreadingHTTPServer(("127.0.0.1", 0), dashboard_server.make_handler(coord))
+            port = int(srv.server_address[1])
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+            def call(method: str, path: str, body: dict | None = None, cookie: str | None = None) -> tuple[int, dict, str | None]:
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                headers = {"Content-Type": "application/json"}
+                if cookie:
+                    headers["Cookie"] = cookie
+                conn.request(method, path, json.dumps(body) if body is not None else None, headers)
+                resp = conn.getresponse()
+                raw = resp.read().decode("utf-8", errors="replace")
+                set_cookie = resp.getheader("Set-Cookie")
+                parsed_cookie = set_cookie.split(";", 1)[0] if set_cookie else None
+                conn.close()
+                return resp.status, json.loads(raw or "{}"), parsed_cookie
+
+            try:
+                st, f_res, f_cookie = call("POST", "/api/auth/register-admin", {
+                    "username": "founder_ops",
+                    "displayName": "Founder Ops",
+                    "password": "FounderPass!2026",
+                    "setupKey": setup_key,
+                    "asFounder": True,
+                })
+                self.assertEqual(st, 200)
+                self.assertEqual(f_res["user"]["role"], "founder_cto")
+
+                # Direct user setup by Founder & CTO
+                st, v_res, _ = call("POST", "/api/admin/users", {
+                    "displayName": "Viewer One",
+                    "username": "viewer1",
+                    "password": "ViewerPass!2026",
+                    "role": "viewer",
+                }, f_cookie)
+                self.assertEqual(st, 200)
+                self.assertEqual(v_res["user"]["role"], "viewer")
+                st, _, v_cookie = call("POST", "/api/auth/login", {
+                    "identifier": "viewer1",
+                    "password": "ViewerPass!2026",
+                })
+                self.assertEqual(st, 200)
+
+                # Viewer is forbidden from DB management
+                st, _, _ = call("GET", "/api/admin/database", None, v_cookie)
+                self.assertEqual(st, 403)
+                st, _, _ = call("POST", "/api/admin/database/action", {"action": "backup"}, v_cookie)
+                self.assertEqual(st, 403)
+
+                # Founder adds GPU AI Inference node with wallet + API token stored in AEAD vault
+                st, gpu_add, _ = call("POST", "/api/miners", {
+                    "deviceKind": "gpu",
+                    "workloadMode": "ai_inference",
+                    "computeProvider": "Ollama Local AI",
+                    "vramGb": 24,
+                    "powerLimitW": 420,
+                    "protocol": "ai_inference",
+                    "target": f"http://127.0.0.1:{ollama_port}/api/tags",
+                    "name": "AI-Node-4090",
+                    "model": "NVIDIA RTX 4090 24GB",
+                    "walletAddress": "0x1234567890abcdef1234567890abcdef",
+                    "apiKey": "secret_gpu_api_key_998877",
+                }, f_cookie)
+                self.assertEqual(st, 200)
+                miner = gpu_add["miner"]
+                self.assertTrue(miner["online"])
+                self.assertEqual(miner["status"], "AI_READY")
+                self.assertEqual(miner["hashrate_display"], "2 AI Models Ready")
+                self.assertEqual(miner["device_kind"], "gpu")
+                self.assertEqual(miner["workload_mode"], "ai_inference")
+                self.assertEqual(miner["wallet_masked"], "0x1234...cdef")
+                self.assertTrue(miner["has_secret"])
+
+                # Plaintext secret/wallet MUST never appear inside miners.json on disk
+                disk_text = miners_file.read_text(encoding="utf-8")
+                self.assertNotIn("secret_gpu_api_key_998877", disk_text)
+                self.assertNotIn("0x1234567890abcdef1234567890abcdef", disk_text)
+
+                # Reconfigure GPU node workload + power limit via /api/miners/update
+                st, gpu_upd, _ = call("POST", "/api/miners/update", {
+                    "id": miner["id"],
+                    "workloadMode": "compute_rental",
+                    "powerLimitW": 350,
+                }, f_cookie)
+                self.assertEqual(st, 200)
+                self.assertEqual(gpu_upd["miner"]["workload_mode"], "compute_rental")
+                self.assertEqual(gpu_upd["miner"]["power_limit_w"], 350)
+
+                # Database status & backup maintenance works for Founder & CTO
+                st, db_st, _ = call("GET", "/api/admin/database", None, f_cookie)
+                self.assertEqual(st, 200)
+                self.assertEqual(db_st["database"]["journalMode"], "WAL")
+                self.assertGreaterEqual(db_st["database"]["counts"]["deviceSecrets"], 1)
+
+                st, db_bak, _ = call("POST", "/api/admin/database/action", {"action": "backup"}, f_cookie)
+                self.assertEqual(st, 200)
+                self.assertIn("backup", db_bak["detail"].lower())
+            finally:
+                srv.shutdown()
+                srv.server_close()
+                ollama_srv.shutdown()
+                ollama_srv.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -26,6 +26,7 @@ from typing import Any, Dict, Iterator, List, Optional
 BASE_DIR = Path(__file__).resolve().parent
 DEFAULT_DB_PATH = BASE_DIR / "iam.db"
 DEFAULT_BOOTSTRAP_PATH = BASE_DIR / "iam_bootstrap.key"
+DEFAULT_VAULT_KEY_PATH = BASE_DIR / "iam_vault.key"
 SESSION_COOKIE_NAME = "mineriot_session"
 SESSION_TTL_SECONDS = 7 * 24 * 3600
 VALID_ROLES = ("founder_cto", "admin", "operator", "sec_auditor", "viewer")
@@ -131,18 +132,27 @@ def _hash_password(password: str, salt: Optional[bytes] = None) -> str:
     if len(password) < 8:
         raise ValueError("Password must be at least 8 characters")
     used_salt = salt or secrets.token_bytes(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), used_salt, 260_000)
+    if hasattr(hashlib, "scrypt"):
+        digest = hashlib.scrypt(password.encode("utf-8"), salt=used_salt, n=16384, r=8, p=1, dklen=32)
+        return f"scrypt${used_salt.hex()}${digest.hex()}"
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), used_salt, 310_000)
     return f"pbkdf2_sha256${used_salt.hex()}${digest.hex()}"
 
 
 def _verify_password(password: str, encoded: str) -> bool:
     try:
         scheme, salt_hex, expected_hex = encoded.split("$", 2)
-        if scheme != "pbkdf2_sha256":
-            return False
         salt = bytes.fromhex(salt_hex)
-        digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 260_000).hex()
-        return hmac.compare_digest(digest, expected_hex)
+        if scheme == "scrypt" and hasattr(hashlib, "scrypt"):
+            digest = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=16384, r=8, p=1, dklen=32).hex()
+            return hmac.compare_digest(digest, expected_hex)
+        if scheme == "pbkdf2_sha256":
+            digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 260_000).hex()
+            if hmac.compare_digest(digest, expected_hex):
+                return True
+            digest_310 = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 310_000).hex()
+            return hmac.compare_digest(digest_310, expected_hex)
+        return False
     except (ValueError, TypeError):
         return False
 
@@ -165,13 +175,40 @@ class IamStore:
     ) -> None:
         self.db_path = db_path
         self.bootstrap_path = bootstrap_path
+        self.vault_key_path = db_path.parent / "iam_vault.key"
         self._lock = threading.RLock()
+        self._vault_key = self._load_or_create_vault_key()
         self._init_db()
         self.bootstrap_key_hint: Optional[str] = self._ensure_bootstrap_key()
+
+    def _load_or_create_vault_key(self) -> bytes:
+        env_key = os.environ.get("MINERIOT_VAULT_KEY", "").strip()
+        if env_key:
+            return hashlib.sha256(env_key.encode("utf-8")).digest()
+        if self.vault_key_path.exists():
+            raw = self.vault_key_path.read_text(encoding="utf-8").strip()
+            try:
+                decoded = bytes.fromhex(raw)
+                if len(decoded) == 32:
+                    return decoded
+            except ValueError:
+                pass
+        key_bytes = secrets.token_bytes(32)
+        self.vault_key_path.parent.mkdir(parents=True, exist_ok=True)
+        self.vault_key_path.write_text(key_bytes.hex(), encoding="utf-8")
+        try:
+            os.chmod(self.vault_key_path, 0o600)
+        except OSError:
+            pass
+        return key_bytes
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.db_path, check_same_thread=False)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA journal_mode = WAL")
+        conn.execute("PRAGMA synchronous = NORMAL")
+        conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute("PRAGMA busy_timeout = 5000")
         return conn
 
     @contextmanager
@@ -255,6 +292,13 @@ class IamStore:
                     received_at TEXT NOT NULL,
                     processed_at TEXT
                 );
+                CREATE TABLE IF NOT EXISTS device_secrets (
+                    device_id TEXT PRIMARY KEY,
+                    owner_user_id TEXT,
+                    ciphertext TEXT NOT NULL,
+                    wallet_masked TEXT,
+                    updated_at TEXT NOT NULL
+                );
                 """
             )
             table_info = conn.execute("PRAGMA table_info(users)").fetchall()
@@ -267,6 +311,7 @@ class IamStore:
             needs_role_upgrade = "founder_cto" not in schema_sql or "sec_auditor" not in schema_sql
             if (email_col is not None and email_col["notnull"]) or needs_role_upgrade:
                 conn.execute("PRAGMA foreign_keys = OFF")
+                conn.execute("PRAGMA legacy_alter_table = ON")
                 conn.execute("ALTER TABLE users RENAME TO users_legacy")
                 conn.executescript(
                     """
@@ -292,8 +337,33 @@ class IamStore:
                     DROP TABLE users_legacy;
                     """
                 )
+                conn.execute("PRAGMA legacy_alter_table = OFF")
                 conn.execute("PRAGMA foreign_keys = ON")
                 cols = {row["name"] for row in conn.execute("PRAGMA table_info(users)").fetchall()}
+            sessions_sql_row = conn.execute(
+                "SELECT sql FROM sqlite_master WHERE type='table' AND name='sessions'"
+            ).fetchone()
+            sessions_sql = str(sessions_sql_row["sql"] or "") if sessions_sql_row else ""
+            if "users_legacy" in sessions_sql:
+                conn.execute("PRAGMA foreign_keys = OFF")
+                conn.executescript(
+                    """
+                    ALTER TABLE sessions RENAME TO sessions_legacy;
+                    CREATE TABLE sessions (
+                        token_hash TEXT PRIMARY KEY,
+                        user_id TEXT NOT NULL,
+                        expires_at INTEGER NOT NULL,
+                        created_at TEXT NOT NULL,
+                        FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+                    );
+                    INSERT INTO sessions (token_hash, user_id, expires_at, created_at)
+                    SELECT s.token_hash, s.user_id, s.expires_at, s.created_at
+                    FROM sessions_legacy s
+                    INNER JOIN users u ON u.id = s.user_id;
+                    DROP TABLE sessions_legacy;
+                    """
+                )
+                conn.execute("PRAGMA foreign_keys = ON")
             if "username" not in cols:
                 conn.execute("ALTER TABLE users ADD COLUMN username TEXT")
             if "phone" not in cols:
@@ -1293,3 +1363,172 @@ class IamStore:
         )
         self.record_audit(clean_email, "USER_SSO_REGISTER", f"provider={provider}, role={assigned_role}")
         return {"user": created["user"], "token": created["token"]}
+
+    # --- AEAD Encrypted Device / Wallet / Pool Credential Vault ---
+
+    @staticmethod
+    def mask_wallet_address(wallet: Optional[str]) -> Optional[str]:
+        clean = (wallet or "").strip()
+        if not clean:
+            return None
+        if len(clean) <= 10:
+            return f"{clean[:2]}***{clean[-2:]}" if len(clean) > 4 else "****"
+        return f"{clean[:6]}...{clean[-4:]}"
+
+    def _aead_encrypt(self, plaintext: str) -> str:
+        nonce = secrets.token_bytes(16)
+        enc_key = hmac.new(self._vault_key, b"enc|" + nonce, hashlib.sha256).digest()
+        mac_key = hmac.new(self._vault_key, b"mac|" + nonce, hashlib.sha256).digest()
+        raw = plaintext.encode("utf-8")
+        keystream = bytearray()
+        counter = 0
+        while len(keystream) < len(raw):
+            block = hashlib.sha256(enc_key + counter.to_bytes(4, "big")).digest()
+            keystream.extend(block)
+            counter += 1
+        cipher = bytes(a ^ b for a, b in zip(raw, keystream[: len(raw)]))
+        tag = hmac.new(mac_key, nonce + cipher, hashlib.sha256).digest()
+        return f"v1${nonce.hex()}${cipher.hex()}${tag.hex()}"
+
+    def _aead_decrypt(self, encoded: str) -> str:
+        version, nonce_hex, cipher_hex, tag_hex = encoded.split("$", 3)
+        if version != "v1":
+            raise ValueError("Unsupported vault cipher version")
+        nonce = bytes.fromhex(nonce_hex)
+        cipher = bytes.fromhex(cipher_hex)
+        tag = bytes.fromhex(tag_hex)
+        enc_key = hmac.new(self._vault_key, b"enc|" + nonce, hashlib.sha256).digest()
+        mac_key = hmac.new(self._vault_key, b"mac|" + nonce, hashlib.sha256).digest()
+        expected_tag = hmac.new(mac_key, nonce + cipher, hashlib.sha256).digest()
+        if not hmac.compare_digest(tag, expected_tag):
+            raise ValueError("Encrypted vault integrity check failed")
+        keystream = bytearray()
+        counter = 0
+        while len(keystream) < len(cipher):
+            block = hashlib.sha256(enc_key + counter.to_bytes(4, "big")).digest()
+            keystream.extend(block)
+            counter += 1
+        plain = bytes(a ^ b for a, b in zip(cipher, keystream[: len(cipher)]))
+        return plain.decode("utf-8")
+
+    def set_device_secret(
+        self,
+        device_id: str,
+        owner_user_id: Optional[str],
+        secret_payload: Dict[str, Any],
+        wallet_address: Optional[str] = None,
+    ) -> Optional[str]:
+        import json as _json
+        clean_wallet = (wallet_address or "").strip() or None
+        clean_payload = {k: v for k, v in secret_payload.items() if v not in (None, "")}
+        if clean_wallet:
+            clean_payload["wallet_address"] = clean_wallet
+        masked = self.mask_wallet_address(clean_wallet)
+        if not clean_payload:
+            return masked
+        encoded = self._aead_encrypt(_json.dumps(clean_payload, ensure_ascii=False))
+        now = _utc_iso()
+        with self._db() as conn:
+            conn.execute(
+                """
+                INSERT INTO device_secrets (device_id, owner_user_id, ciphertext, wallet_masked, updated_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(device_id) DO UPDATE SET
+                    owner_user_id = excluded.owner_user_id,
+                    ciphertext = excluded.ciphertext,
+                    wallet_masked = COALESCE(excluded.wallet_masked, device_secrets.wallet_masked),
+                    updated_at = excluded.updated_at
+                """,
+                (device_id, owner_user_id, encoded, masked, now),
+            )
+            conn.commit()
+        return masked
+
+    def get_device_secret_meta(self, device_id: str) -> Dict[str, Any]:
+        with self._db() as conn:
+            row = conn.execute(
+                "SELECT wallet_masked, updated_at FROM device_secrets WHERE device_id = ?",
+                (device_id,),
+            ).fetchone()
+        if row is None:
+            return {"hasSecret": False, "walletMasked": None, "updatedAt": None}
+        return {"hasSecret": True, "walletMasked": row["wallet_masked"], "updatedAt": row["updated_at"]}
+
+    def decrypt_device_secret(self, device_id: str) -> Optional[Dict[str, Any]]:
+        import json as _json
+        with self._db() as conn:
+            row = conn.execute("SELECT ciphertext FROM device_secrets WHERE device_id = ?", (device_id,)).fetchone()
+        if row is None:
+            return None
+        return _json.loads(self._aead_decrypt(row["ciphertext"]))
+
+    def delete_device_secret(self, device_id: str) -> None:
+        with self._db() as conn:
+            conn.execute("DELETE FROM device_secrets WHERE device_id = ?", (device_id,))
+            conn.commit()
+
+    def get_database_status(self) -> Dict[str, Any]:
+        with self._db() as conn:
+            journal_mode = conn.execute("PRAGMA journal_mode").fetchone()[0]
+            integrity = conn.execute("PRAGMA quick_check").fetchone()[0]
+            sqlite_ver = conn.execute("SELECT sqlite_version()").fetchone()[0]
+            now_ts = int(time.time())
+            counts = {
+                "users": int(conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]),
+                "activeSessions": int(conn.execute("SELECT COUNT(*) FROM sessions WHERE expires_at >= ?", (now_ts,)).fetchone()[0]),
+                "invitations": int(conn.execute("SELECT COUNT(*) FROM invitations").fetchone()[0]),
+                "auditLogs": int(conn.execute("SELECT COUNT(*) FROM audit_log").fetchone()[0]),
+                "deviceSecrets": int(conn.execute("SELECT COUNT(*) FROM device_secrets").fetchone()[0]),
+                "subscriptions": int(conn.execute("SELECT COUNT(*) FROM subscriptions").fetchone()[0]),
+            }
+        db_size = self.db_path.stat().st_size if self.db_path.exists() else 0
+        return {
+            "dbFile": self.db_path.name,
+            "sqliteVersion": str(sqlite_ver),
+            "journalMode": str(journal_mode).upper(),
+            "integrityCheck": str(integrity),
+            "sizeBytes": db_size,
+            "vaultReady": self.vault_key_path.exists() or bool(os.environ.get("MINERIOT_VAULT_KEY", "").strip()),
+            "passwordKdf": "scrypt (16384,8,1)" if hasattr(hashlib, "scrypt") else "PBKDF2-SHA256",
+            "counts": counts,
+        }
+
+    def run_database_maintenance(self, actor: Dict[str, Any], action: str) -> Dict[str, Any]:
+        act = action.strip().lower()
+        if act == "integrity_check":
+            with self._db() as conn:
+                res = str(conn.execute("PRAGMA integrity_check").fetchone()[0])
+            self.record_audit(_actor_label(actor), "DB_INTEGRITY_CHECK", res)
+            return {"action": act, "detail": f"Integrity check: {res}", "status": self.get_database_status()}
+        if act == "prune_sessions":
+            now_ts = int(time.time())
+            with self._db() as conn:
+                cur = conn.execute("DELETE FROM sessions WHERE expires_at < ?", (now_ts,))
+                deleted = int(cur.rowcount or 0)
+                conn.commit()
+            self.record_audit(_actor_label(actor), "DB_PRUNE_SESSIONS", f"pruned={deleted}")
+            return {"action": act, "detail": f"Removed {deleted} expired session token(s)", "status": self.get_database_status()}
+        if act == "vacuum":
+            with self._db() as conn:
+                conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+                conn.execute("VACUUM")
+            self.record_audit(_actor_label(actor), "DB_VACUUM", "WAL checkpoint + VACUUM completed")
+            return {"action": act, "detail": "WAL checkpoint & SQLite VACUUM completed", "status": self.get_database_status()}
+        if act == "backup":
+            backups_dir = self.db_path.parent / "backups"
+            backups_dir.mkdir(parents=True, exist_ok=True)
+            stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+            backup_path = backups_dir / f"iam-backup-{stamp}.db"
+            with self._db() as src_conn:
+                dst_conn = sqlite3.connect(backup_path)
+                try:
+                    src_conn.backup(dst_conn)
+                finally:
+                    dst_conn.close()
+            try:
+                os.chmod(backup_path, 0o600)
+            except OSError:
+                pass
+            self.record_audit(_actor_label(actor), "DB_BACKUP", backup_path.name)
+            return {"action": act, "detail": f"Encrypted-vault DB snapshot saved: {backup_path.name}", "status": self.get_database_status()}
+        raise ValueError("Unsupported database maintenance action")

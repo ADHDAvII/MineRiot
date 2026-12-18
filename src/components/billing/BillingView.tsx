@@ -102,8 +102,6 @@ export const BillingView: React.FC<BillingViewProps> = ({ onRequestAuth }) => {
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
-  const [customPriceId, setCustomPriceId] = useState('');
-
   const checkoutMountRef = useRef<HTMLDivElement>(null);
   const unmountCheckoutRef = useRef<(() => void) | null>(null);
 
@@ -161,7 +159,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ onRequestAuth }) => {
       return;
     }
 
-    const effectivePriceId = (customPriceId.trim() || plan.priceId || config?.defaultPriceId || '').trim();
+    const effectivePriceId = (plan.priceId || config?.defaultPriceId || '').trim();
     if (!publishableKey) {
       setErrorMsg('Publishable key missing: set STRIPE_PUBLISHABLE_KEY or VITE_STRIPE_PUBLISHABLE_KEY on your MINERIOT server.');
       return;
@@ -223,26 +221,28 @@ export const BillingView: React.FC<BillingViewProps> = ({ onRequestAuth }) => {
     } finally {
       setCheckoutBusy(false);
     }
-  }, [config?.defaultPriceId, customPriceId, isLockedGuest, onRequestAuth, publishableKey, themeSettings.accent, themeSettings.mode]);
+  }, [config?.defaultPriceId, isLockedGuest, onRequestAuth, publishableKey, themeSettings.accent, themeSettings.mode]);
 
-  const currentStatusBadge = subscription?.status || 'free';
-  const activePlanName = subscription?.planName || 'Telemetry Core (Free)';
+  const currentStatusBadge = subscription?.status || '';
+  const activePlanName = subscription?.planName || 'Workspace Plan';
 
   return (
     <div className="noc-dashboard" style={{ gap: 18 }}>
       {/* Header */}
       <div className="noc-dashboard-title">
         <div>
-          <div className="noc-kicker">SUBSCRIPTIONS &amp; BILLING · STRIPE EMBEDDED FORM 2 ({config?.stripeVersion || '2026-11-18.endive'})</div>
-          <h1>FLEET <span>SUBSCRIPTIONS</span></h1>
+          <div className="noc-kicker">SUBSCRIPTIONS &amp; BILLING</div>
+          <h1>MINERIOT <span>SUBSCRIPTIONS</span></h1>
           <p>
-            PCI SAQ-A embedded subscription checkout powered by Stripe Dahlia SDK (`{config?.integrationIdentifier || 'custom_embedded_web_0002'}`)
+            Select a plan for fleet monitoring, automated incident alerts, and priority workspace telemetry.
           </p>
         </div>
         <div className="noc-title-actions">
-          <span className={`noc-site-state ${currentStatusBadge === 'active' ? 'is-nominal' : ''}`}>
-            <i className="noc-status-dot" /> {activePlanName.toUpperCase()} · {currentStatusBadge.toUpperCase()}
-          </span>
+          {subscription?.planName && (
+            <span className={`noc-site-state ${currentStatusBadge === 'active' ? 'is-nominal' : ''}`}>
+              <i className="noc-status-dot" /> {activePlanName.toUpperCase()} · {currentStatusBadge.toUpperCase()}
+            </span>
+          )}
           <button
             type="button"
             className="unified-pill-btn"
@@ -275,7 +275,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ onRequestAuth }) => {
             <div style={{ fontSize: 12, color: 'var(--noc-muted)', marginTop: 3 }}>
               {subscription?.stripeSubscriptionId
                 ? `Subscription ${subscription.stripeSubscriptionId} · Renews ${formatUnixDate(subscription.currentPeriodEnd)}`
-                : 'Select Operator Pro or Facility Enterprise below to mount Stripe Embedded Form 2 in-page.'}
+                : 'Select Operator Pro or Facility Enterprise below to upgrade your workspace.'}
             </div>
           </div>
         </div>
@@ -381,9 +381,9 @@ export const BillingView: React.FC<BillingViewProps> = ({ onRequestAuth }) => {
       <section className={`noc-panel billing-checkout-panel ${selectedPlan ? 'is-open' : ''}`}>
         <div className="unified-toolbar" style={{ marginBottom: 12 }}>
           <div>
-            <div className="noc-kicker">STRIPE EMBEDDED FORM 2 · `#checkout-form`</div>
+            <div className="noc-kicker">CHECKOUT · SECURE BILLING</div>
             <h2 style={{ margin: '2px 0 0', fontSize: 15 }}>
-              {selectedPlan ? `Checkout — ${selectedPlan.name} (${selectedPlan.priceLabel}/${selectedPlan.interval})` : 'Embedded Subscription Form Ready'}
+              {selectedPlan ? `Checkout — ${selectedPlan.name} (${selectedPlan.priceLabel}/${selectedPlan.interval})` : 'Subscription Checkout'}
             </h2>
           </div>
           {selectedPlan && (
@@ -395,21 +395,8 @@ export const BillingView: React.FC<BillingViewProps> = ({ onRequestAuth }) => {
 
         {!selectedPlan && (
           <div className="billing-empty-checkout">
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-              <div>
-                <strong>Select a paid tier above to launch Stripe Embedded Form 2 directly inside MINERIOT.</strong>
-                <p style={{ margin: '4px 0 0', color: 'var(--noc-muted)', fontSize: 12 }}>
-                  Optional sandbox override: test any catalog `price_...` ID below before clicking Subscribe.
-                </p>
-              </div>
-              <input
-                type="text"
-                value={customPriceId}
-                onChange={(e) => setCustomPriceId(e.target.value)}
-                placeholder="Optional sandbox price_... ID"
-                aria-label="Optional Stripe Price ID override"
-                className="billing-price-input"
-              />
+            <div>
+              <strong>Select a paid tier above to start your subscription checkout directly inside MINERIOT.</strong>
             </div>
           </div>
         )}

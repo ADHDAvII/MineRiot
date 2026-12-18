@@ -149,15 +149,6 @@ export const IamAuthScreen: React.FC<IamAuthScreenProps> = ({ onClose }) => {
         </div>
 
         <div className="iam-auth-tabs" role="tablist">
-          {!hasAdmin && (
-            <button
-              type="button"
-              className={`iam-auth-tab ${mode === 'admin-bootstrap' ? 'is-active' : ''}`}
-              onClick={() => { setMode('admin-bootstrap'); setError(null); }}
-            >
-              <ShieldCheck size={12} style={{ display: 'inline', marginRight: 4 }} /> Founder &amp; CTO
-            </button>
-          )}
           <button
             type="button"
             className={`iam-auth-tab ${mode === 'login' ? 'is-active' : ''}`}
