@@ -208,21 +208,49 @@ export const LiveFeedView: React.FC<LiveFeedViewProps> = ({ onRequestAuth }) => 
 
   return (
     <div className="unified-stack">
-      <section className="live-hero-cover">
+      <section
+        className="live-hero-cover"
+        onMouseMove={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          const px = ((e.clientX - rect.left) / Math.max(rect.width, 1) - 0.5) * 18;
+          const py = ((e.clientY - rect.top) / Math.max(rect.height, 1) - 0.5) * -18;
+          e.currentTarget.style.setProperty('--tiltY', `${px.toFixed(2)}deg`);
+          e.currentTarget.style.setProperty('--tiltX', `${py.toFixed(2)}deg`);
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.setProperty('--tiltY', '-14deg');
+          e.currentTarget.style.setProperty('--tiltX', '12deg');
+        }}
+      >
         <div className="live-hero-grid">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <BrandLogo size={46} shine />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <div className="hero-3d-wrap" aria-hidden="true">
+              <div className="hero-3d-stage">
+                <div className="hero-3d-orbit" />
+                <div className="hero-3d-cube">
+                  <div className="hero-3d-face f-front">M</div>
+                  <div className="hero-3d-face f-back">PoW</div>
+                  <div className="hero-3d-face f-right">NOC</div>
+                  <div className="hero-3d-face f-left">IAM</div>
+                  <div className="hero-3d-face f-top">3D</div>
+                  <div className="hero-3d-face f-bottom">AI</div>
+                </div>
+              </div>
+            </div>
             <div>
               <div className="noc-kicker">MINERIOT · BLOCKCHAIN · DATA · AUTOMATION</div>
-              <h2 style={{ margin: '2px 0 4px', fontSize: 16, fontWeight: 700, color: '#ffffff' }}>
-                AMOLED Live Mining &amp; Telemetry
+              <h2 style={{ margin: '2px 0 4px', fontSize: 16, fontWeight: 700 }}>
+                3D Theme-Reactive Telemetry &amp; Fleet Core
               </h2>
               <p style={{ margin: 0, fontSize: 11, color: 'var(--noc-muted)', lineHeight: 1.5 }}>
                 Real-time LAN ASIC polling, PoW coin markets, and hardware profitability benchmarks.
               </p>
             </div>
           </div>
-          <BrandBanner shine />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <BrandLogo size={42} shine />
+            <BrandBanner shine />
+          </div>
         </div>
       </section>
 

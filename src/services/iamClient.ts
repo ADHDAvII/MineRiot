@@ -1,6 +1,6 @@
 import type { LiveMinerDevice } from './minerIpClient.js';
 
-export type IamRole = 'admin' | 'operator' | 'viewer';
+export type IamRole = 'founder_cto' | 'admin' | 'operator' | 'sec_auditor' | 'viewer';
 
 export interface IamUser {
   id: string;
@@ -9,9 +9,27 @@ export interface IamUser {
   phone?: string | null;
   displayName: string;
   role: IamRole;
+  roleLabel?: string;
+  title?: string | null;
+  isGlobalAdmin?: boolean;
+  permissions?: string[];
   approved: boolean;
   createdAt: string;
   lastLoginAt?: string | null;
+}
+
+export interface IamInvite {
+  id: string;
+  email: string;
+  role: IamRole;
+  roleLabel?: string;
+  invitedByName?: string;
+  invitedByEmail?: string;
+  createdAt: string;
+  expiresAt: string;
+  acceptedAt?: string | null;
+  revokedAt?: string | null;
+  status: 'pending' | 'accepted' | 'revoked' | 'expired';
 }
 
 export function formatIamIdentifier(
@@ -28,6 +46,7 @@ export function formatIamIdentifier(
 export interface IamAuthStatus {
   iamEnabled: boolean;
   hasAdmin: boolean;
+  hasFounder: boolean;
   demoEnabled: boolean;
   currentUser: IamUser | null;
 }
@@ -46,15 +65,31 @@ export interface AdminOverviewPayload {
   sites: Array<{ name: string; url: string; ok?: boolean; error?: string }>;
   interval_seconds: number;
   audit: IamAuditEvent[];
+  invites?: IamInvite[];
+  hasFounder?: boolean;
 }
 
-export function isAdminRole(user: Pick<IamUser, 'role'> | null | undefined): boolean {
-  return user?.role === 'admin';
+export function isFounderRole(user: Pick<IamUser, 'role' | 'isGlobalAdmin'> | null | undefined): boolean {
+  return Boolean(user && (user.role === 'founder_cto' || user.isGlobalAdmin));
 }
 
-export function canControlMiners(user: Pick<IamUser, 'role' | 'approved'> | null | undefined): boolean {
+export function isAdminRole(user: Pick<IamUser, 'role' | 'isGlobalAdmin'> | null | undefined): boolean {
+  return user?.role === 'founder_cto' || user?.role === 'admin' || Boolean(user?.isGlobalAdmin);
+}
+
+export function canControlMiners(user: Pick<IamUser, 'role' | 'approved' | 'isGlobalAdmin'> | null | undefined): boolean {
   if (!user || !user.approved) return false;
-  return user.role === 'admin' || user.role === 'operator';
+  return user.role === 'founder_cto' || user.role === 'admin' || user.role === 'operator' || Boolean(user.isGlobalAdmin);
+}
+
+export function getRoleDisplayLabel(user: Pick<IamUser, 'role' | 'roleLabel' | 'title'> | null | undefined): string {
+  if (!user) return 'Guest';
+  if (user.roleLabel) return user.roleLabel;
+  if (user.role === 'founder_cto') return user.title || 'Global Admin · Founder & CTO';
+  if (user.role === 'admin') return 'Platform Admin';
+  if (user.role === 'operator') return 'Fleet Operator';
+  if (user.role === 'sec_auditor') return 'Security Auditor';
+  return 'Read-Only Viewer';
 }
 
 async function parseJsonOrThrow<T>(res: Response): Promise<T> {
@@ -82,6 +117,7 @@ export async function fetchIamStatus(): Promise<IamAuthStatus | null> {
     return {
       iamEnabled: true,
       hasAdmin: Boolean(data.hasAdmin),
+      hasFounder: Boolean(data.hasFounder),
       demoEnabled: Boolean(data.demoEnabled),
       currentUser: data.currentUser ?? null,
     };
@@ -97,12 +133,43 @@ export async function registerFirstAdmin(payload: {
   password: string;
   displayName: string;
   setupKey: string;
+  asFounder?: boolean;
+  title?: string;
 }): Promise<IamUser> {
   const res = await fetch('/api/auth/register-admin', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'same-origin',
     body: JSON.stringify(payload),
+  });
+  const data = await parseJsonOrThrow<{ ok: boolean; user: IamUser }>(res);
+  return data.user;
+}
+
+export async function acceptIamInvite(payload: {
+  inviteToken: string;
+  password: string;
+  displayName: string;
+  email?: string;
+  username?: string;
+  phone?: string;
+}): Promise<IamUser> {
+  const res = await fetch('/api/auth/accept-invite', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify(payload),
+  });
+  const data = await parseJsonOrThrow<{ ok: boolean; user: IamUser }>(res);
+  return data.user;
+}
+
+export async function claimFounderCto(setupKey: string): Promise<IamUser> {
+  const res = await fetch('/api/iam/claim-founder', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify({ setupKey }),
   });
   const data = await parseJsonOrThrow<{ ok: boolean; user: IamUser }>(res);
   return data.user;
@@ -217,6 +284,31 @@ export async function deleteIamUser(userId: string): Promise<void> {
     headers: { 'Content-Type': 'application/json' },
     credentials: 'same-origin',
     body: JSON.stringify({ userId }),
+  });
+  await parseJsonOrThrow<{ ok: boolean }>(res);
+}
+
+export async function createIamInvite(payload: {
+  email?: string;
+  role: IamRole;
+  expiresHours?: number;
+  title?: string;
+}): Promise<{ invite: IamInvite; inviteToken: string; invitePath?: string }> {
+  const res = await fetch('/api/admin/invites/create', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify(payload),
+  });
+  return parseJsonOrThrow<{ ok: boolean; invite: IamInvite; inviteToken: string; invitePath?: string }>(res);
+}
+
+export async function revokeIamInvite(inviteId: string): Promise<void> {
+  const res = await fetch('/api/admin/invites/revoke', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify({ inviteId }),
   });
   await parseJsonOrThrow<{ ok: boolean }>(res);
 }

@@ -26,6 +26,14 @@ import {
 } from 'lucide-react';
 import { PoolConfig } from '../../types/mineriot';
 import { useLiveTelemetry } from '../../context/LiveTelemetryContext';
+import { diagnoseMinerIp, type MinerDiagnosticReport, type MinerProtocol } from '../../services/minerIpClient';
+
+const NICEHASH_PRESETS = [
+  { label: 'Equihash (ZEC)', url: 'stratum+tcp://equihash.auto.nicehash.com:9200', model: 'Bitmain Antminer Z15 Pro' },
+  { label: 'Scrypt (LTC/DOGE)', url: 'stratum+tcp://scrypt.auto.nicehash.com:9200', model: 'Bitmain Antminer L9' },
+  { label: 'SHA-256 (BTC)', url: 'stratum+tcp://sha256.auto.nicehash.com:9200', model: 'Bitmain Antminer S21 XP' },
+  { label: 'kHeavyHash (KAS)', url: 'stratum+tcp://kheavyhash.auto.nicehash.com:9200', model: 'Bitmain Antminer KS5 Pro' },
+];
 
 const LiveDeviceConnections: React.FC = () => {
   const {
@@ -36,30 +44,52 @@ const LiveDeviceConnections: React.FC = () => {
     removeLiveMiner,
     pollLiveMiners,
   } = useLiveTelemetry();
+  const [protocolInput, setProtocolInput] = useState<MinerProtocol>('cgminer');
   const [ipInput, setIpInput] = useState('');
   const [labelInput, setLabelInput] = useState('');
+  const [workerInput, setWorkerInput] = useState('');
   const [modelInput, setModelInput] = useState('Bitmain Antminer Z15 Pro');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [diagReport, setDiagReport] = useState<MinerDiagnosticReport | null>(null);
+  const [diagnosing, setDiagnosing] = useState(false);
 
   const handleAddMiner = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!ipInput.trim()) return;
     setStatusMessage(null);
+    setDiagReport(null);
     try {
       const miner = await addLiveMiner({
         target: ipInput.trim(),
         name: labelInput.trim() || undefined,
         model: modelInput,
+        protocol: protocolInput,
+        worker: workerInput.trim() || undefined,
       });
       setStatusMessage(
         miner?.online
-          ? `Connected: ${miner.name} (${miner.hashrate_display})`
-          : `Saved ${miner?.ip || ipInput.trim()} — currently offline (${miner?.error || 'no response'})`,
+          ? `Connected via ${(miner.protocol || protocolInput).toUpperCase()}: ${miner.name} (${miner.hashrate_display})`
+          : `Saved ${miner?.ip || ipInput.trim()} — currently ${miner?.status || 'OFFLINE'} (${miner?.error || 'no response'})`,
       );
       setIpInput('');
       setLabelInput('');
+      setWorkerInput('');
     } catch (error) {
       setStatusMessage(error instanceof Error ? error.message : 'Unable to connect to the local server.');
+    }
+  };
+
+  const handleDiagnoseEndpoint = async (target: string, protocol: MinerProtocol, worker?: string, name?: string) => {
+    if (!target.trim()) return;
+    setDiagnosing(true);
+    setStatusMessage(null);
+    try {
+      const rep = await diagnoseMinerIp({ target: target.trim(), protocol, worker: worker?.trim() || undefined, name });
+      setDiagReport(rep);
+    } catch (err) {
+      setStatusMessage(err instanceof Error ? err.message : 'Unable to run diagnostics');
+    } finally {
+      setDiagnosing(false);
     }
   };
 
@@ -73,12 +103,21 @@ const LiveDeviceConnections: React.FC = () => {
     }
   };
 
+  const showWorkerField = protocolInput === 'nicehash' || protocolInput === 'stratum' || protocolInput === 'stratum+ssl';
+  const placeholderText = protocolInput === 'nicehash'
+    ? 'stratum+tcp://equihash.auto.nicehash.com:9200'
+    : protocolInput === 'stratum' || protocolInput === 'stratum+ssl'
+      ? 'stratum+tcp://zec.2miners.com:2020'
+      : protocolInput === 'http'
+        ? 'http://192.168.1.50/summary'
+        : 'ASIC IP or host:4028 (e.g. 192.168.1.50:4028)';
+
   return (
     <section className="noc-panel">
       <div className="unified-toolbar">
         <div>
-          <div className="noc-kicker">DEVICE MANAGEMENT / LAN CONNECTIONS</div>
-          <h2 style={{ margin: '2px 0 0', fontSize: 13 }}><Cpu size={14} style={{ display: 'inline', marginRight: 6 }} /> Connect local miner</h2>
+          <div className="noc-kicker">ASIC MANAGEMENT / IP · STRATUM · NICEHASH · CGMINER</div>
+          <h2 style={{ margin: '2px 0 0', fontSize: 13 }}><Cpu size={14} style={{ display: 'inline', marginRight: 6 }} /> Connect &amp; Diagnose ASIC Rig</h2>
         </div>
         <button
           type="button"
@@ -89,10 +128,46 @@ const LiveDeviceConnections: React.FC = () => {
           <RefreshCw size={11} /> {isPollingMiners ? 'Polling devices…' : 'Poll devices'}
         </button>
       </div>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '8px 0' }}>
+        {([
+          { id: 'cgminer', label: 'CGMiner / Direct IP (:4028)' },
+          { id: 'nicehash', label: 'NiceHash Stratum' },
+          { id: 'stratum', label: 'Stratum Pool (TCP/SSL)' },
+          { id: 'http', label: 'HTTP JSON / LuxOS' },
+        ] as const).map(opt => (
+          <button
+            key={opt.id}
+            type="button"
+            className={`swatch-chip ${protocolInput === opt.id ? 'is-active' : ''}`}
+            onClick={() => setProtocolInput(opt.id)}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+      {(protocolInput === 'nicehash' || protocolInput === 'stratum') && (
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
+          <span style={{ fontSize: 10, color: 'var(--noc-muted)' }}>NiceHash Presets:</span>
+          {NICEHASH_PRESETS.map(p => (
+            <button
+              key={p.url}
+              type="button"
+              className="unified-pill-btn"
+              onClick={() => {
+                setProtocolInput('nicehash');
+                setIpInput(p.url);
+                setModelInput(p.model);
+              }}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+      )}
       <form className="miner-add-form" onSubmit={handleAddMiner}>
         <input
           className="ui-input"
-          placeholder="Miner IP / host:port / http://..."
+          placeholder={placeholderText}
           value={ipInput}
           onChange={event => setIpInput(event.target.value)}
           required
@@ -103,15 +178,36 @@ const LiveDeviceConnections: React.FC = () => {
           value={labelInput}
           onChange={event => setLabelInput(event.target.value)}
         />
+        {showWorkerField && (
+          <input
+            className="ui-input"
+            placeholder="Worker / NiceHash BTC Address (optional)"
+            value={workerInput}
+            onChange={event => setWorkerInput(event.target.value)}
+          />
+        )}
         <select className="ui-select" value={modelInput} onChange={event => setModelInput(event.target.value)}>
           <option value="Bitmain Antminer Z15 Pro">Antminer Z15 Pro</option>
-          <option value="Bitmain Antminer Z15">Antminer Z15</option>
+          <option value="Bitmain Antminer S21 XP">Antminer S21 XP</option>
           <option value="Bitmain Antminer L9">Antminer L9</option>
+          <option value="Bitmain Antminer KS5 Pro">Antminer KS5 Pro</option>
+          <option value="Bitmain Antminer Z15">Antminer Z15</option>
+          <option value="MicroBT WhatsMiner M60S">WhatsMiner M60S</option>
           <option value="Antminer / Generic ASIC">Generic ASIC</option>
         </select>
-        <button type="submit" className="unified-pill-btn is-primary" disabled={!backendConnected}>
-          <Plus size={12} /> Add device
-        </button>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <button type="submit" className="unified-pill-btn is-primary" disabled={!backendConnected}>
+            <Plus size={12} /> Add ASIC
+          </button>
+          <button
+            type="button"
+            className="unified-pill-btn"
+            disabled={!backendConnected || diagnosing || !ipInput.trim()}
+            onClick={() => void handleDiagnoseEndpoint(ipInput, protocolInput, workerInput, labelInput)}
+          >
+            <Activity size={11} /> {diagnosing ? 'Probing…' : 'Diagnose'}
+          </button>
+        </div>
       </form>
       {!backendConnected && (
         <p style={{ margin: '8px 0 0', color: 'var(--noc-muted)', fontSize: 10 }}>
@@ -119,6 +215,35 @@ const LiveDeviceConnections: React.FC = () => {
         </p>
       )}
       {statusMessage && <div role="status" style={{ marginTop: 8, color: 'var(--noc-muted)', fontSize: 10 }}>{statusMessage}</div>}
+      {diagReport && (
+        <div
+          style={{
+            marginTop: 10,
+            padding: 10,
+            borderRadius: 10,
+            border: `1px solid ${diagReport.healthy ? 'rgba(52,211,153,0.45)' : 'rgba(248,113,113,0.45)'}`,
+            background: 'rgba(255,255,255,0.03)',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+            <strong style={{ fontSize: 11.5 }}>{diagReport.diagnosis}</strong>
+            <span className={`live-card-badge ${diagReport.healthy ? 'is-online' : 'is-offline'}`}>
+              {diagReport.healthy ? 'HEALTHY' : 'CHECK REQUIRED'}
+            </span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 6 }}>
+            {diagReport.checks.map(chk => (
+              <div key={chk.step} style={{ padding: '6px 8px', borderRadius: 8, background: 'rgba(0,0,0,0.3)' }}>
+                <div style={{ fontSize: 9.5, color: 'var(--noc-muted)' }}>{chk.label} · {chk.ok ? 'PASS' : 'FAIL'}</div>
+                <div style={{ fontSize: 10.5, color: chk.ok ? '#34d399' : '#f87171', fontWeight: 600 }}>{chk.detail}</div>
+              </div>
+            ))}
+          </div>
+          {diagReport.recommendation && (
+            <div style={{ marginTop: 6, fontSize: 10.5, color: 'var(--noc-muted)' }}>{diagReport.recommendation}</div>
+          )}
+        </div>
+      )}
       {configuredMiners.length > 0 && (
         <div className="live-grid is-miners" style={{ marginTop: 10 }}>
           {configuredMiners.map(miner => (
@@ -127,17 +252,27 @@ const LiveDeviceConnections: React.FC = () => {
                 <span className="live-card-title">{miner.name}</span>
                 <span className={`live-card-badge ${miner.online ? 'is-online' : 'is-offline'}`}>{miner.status}</span>
               </div>
-              <div className="live-card-sub">{miner.ip}:{miner.port} · {miner.model}</div>
+              <div className="live-card-sub">{(miner.protocol || 'cgminer').toUpperCase()} · {miner.ip}:{miner.port} · {miner.model}</div>
+              {miner.pool_url && <div className="live-card-sub">Pool: {miner.pool_url}{miner.pool_worker ? ` (${miner.pool_worker})` : ''}</div>}
               <div className="live-card-metric">
                 <span>{miner.online ? miner.hashrate_display : 'OFFLINE'}</span>
-                <button
-                  type="button"
-                  className="unified-pill-btn"
-                  aria-label={`Remove ${miner.name}`}
-                  onClick={() => void handleRemoveMiner(miner.id, miner.name)}
-                >
-                  <Trash2 size={11} /> Remove
-                </button>
+                <div style={{ display: 'flex', gap: 4 }}>
+                  <button
+                    type="button"
+                    className="unified-pill-btn"
+                    onClick={() => void handleDiagnoseEndpoint(miner.target || `${miner.ip}:${miner.port}`, (miner.protocol as MinerProtocol) || 'cgminer', miner.pool_worker || undefined, miner.name)}
+                  >
+                    <Activity size={11} /> Diagnose
+                  </button>
+                  <button
+                    type="button"
+                    className="unified-pill-btn"
+                    aria-label={`Remove ${miner.name}`}
+                    onClick={() => void handleRemoveMiner(miner.id, miner.name)}
+                  >
+                    <Trash2 size={11} /> Remove
+                  </button>
+                </div>
               </div>
             </article>
           ))}

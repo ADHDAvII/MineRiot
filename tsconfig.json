@@ -24,5 +24,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "exclude": ["node_modules", "dist", "telemetry-suite"]
+  "exclude": ["node_modules", "dist", "telemetry-suite", "mobile"]
 }

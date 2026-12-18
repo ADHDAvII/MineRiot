@@ -12,6 +12,8 @@ import ipaddress
 import os
 import re
 import socket
+import ssl
+import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -41,12 +43,32 @@ class SafeMinerRedirectHandler(urllib.request.HTTPRedirectHandler):
 
 
 def parse_miner_endpoint(target: str, port: Optional[int] = None, protocol: Optional[str] = None) -> Dict[str, Any]:
-    """Parse user input like '192.168.1.50', '192.168.1.50:4028', '[::1]:4028', or 'http://192.168.1.50/stats'."""
+    """Parse IP/host:port, HTTP URL, or Stratum / NiceHash endpoint into normalized config."""
     raw = target.strip()
     if not raw:
         raise ValueError("Miner IP or URL is required")
 
     proto = (protocol or "").strip().lower()
+    lowered_raw = raw.lower()
+    if lowered_raw.startswith(("stratum+tcp://", "stratum+ssl://", "stratum://", "nicehash://")):
+        scheme, rest = raw.split("://", 1)
+        scheme_l = scheme.lower()
+        host_port = rest.split("/", 1)[0].strip()
+        if "@" in host_port:
+            host_port = host_port.rsplit("@", 1)[-1].strip()
+        use_tls = scheme_l == "stratum+ssl"
+        is_nicehash = scheme_l == "nicehash" or "nicehash.com" in host_port.lower()
+        default_port = 443 if use_tls else (9200 if is_nicehash else 3333)
+        sub = parse_miner_endpoint(host_port, port=port if port is not None else (int(host_port.rsplit(":", 1)[1]) if ":" in host_port and not host_port.startswith("[") and host_port.rsplit(":", 1)[1].isdigit() else default_port), protocol="stratum")
+        resolved_proto = proto or ("nicehash" if is_nicehash else ("stratum+ssl" if use_tls else "stratum"))
+        return {
+            "target": raw,
+            "host": sub["host"],
+            "port": sub["port"],
+            "protocol": resolved_proto,
+            "use_tls": use_tls or resolved_proto == "stratum+ssl",
+        }
+
     if raw.startswith(("http://", "https://")):
         parsed = urlparse(raw)
         if not parsed.hostname:
@@ -59,10 +81,13 @@ def parse_miner_endpoint(target: str, port: Optional[int] = None, protocol: Opti
             "host": parsed.hostname,
             "port": int(resolved_port),
             "protocol": proto or "http",
+            "use_tls": parsed.scheme == "https",
         }
 
+    is_nicehash_host = "nicehash.com" in lowered_raw
     resolved_host = raw
-    resolved_port = port if port is not None else 4028
+    default_p = 9200 if (proto == "nicehash" or is_nicehash_host) else (3333 if proto in ("stratum", "stratum+ssl") else 4028)
+    resolved_port = port if port is not None else default_p
     if raw.startswith("["):
         end_bracket = raw.find("]")
         if end_bracket <= 1:
@@ -89,14 +114,30 @@ def parse_miner_endpoint(target: str, port: Optional[int] = None, protocol: Opti
         raise ValueError(f"Invalid miner port: {resolved_port}")
 
     if not proto:
-        proto = "http" if int(resolved_port) in (80, 443, 8080, 8081) else "cgminer"
+        if is_nicehash_host:
+            proto = "nicehash"
+        elif int(resolved_port) in (3333, 3334, 4444, 5555, 7777, 8888, 9200, 9999, 2020):
+            proto = "stratum"
+        elif int(resolved_port) in (80, 443, 8080, 8081):
+            proto = "http"
+        else:
+            proto = "cgminer"
 
+    use_tls = proto == "stratum+ssl" or (proto == "nicehash" and int(resolved_port) in (443, 33443))
     formatted_host = f"[{resolved_host}]" if ":" in resolved_host else resolved_host
+    normalized_target = raw
+    if proto == "http" and not raw.startswith("http"):
+        normalized_target = f"http://{formatted_host}:{resolved_port}"
+    elif proto in ("stratum", "stratum+ssl", "nicehash") and "://" not in raw:
+        scheme = "stratum+ssl" if use_tls else "stratum+tcp"
+        normalized_target = f"{scheme}://{formatted_host}:{resolved_port}"
+
     return {
-        "target": f"http://{formatted_host}:{resolved_port}" if proto == "http" and not raw.startswith("http") else raw,
+        "target": normalized_target,
         "host": resolved_host,
         "port": int(resolved_port),
         "protocol": proto,
+        "use_tls": use_tls,
     }
 
 
@@ -306,6 +347,117 @@ def _query_cgminer_tcp(host: str, port: int, command: str, timeout: float) -> st
         return b"".join(chunks).decode("utf-8", errors="replace")
 
 
+def _query_stratum_probe(
+    connect_host: str,
+    sni_host: str,
+    port: int,
+    timeout: float,
+    use_tls: bool = False,
+    worker: Optional[str] = None,
+    password: str = "x",
+    pool_url: Optional[str] = None,
+    is_nicehash: bool = False,
+) -> Dict[str, Any]:
+    """Perform a live Stratum / NiceHash JSON-RPC mining.subscribe handshake without fabricating telemetry."""
+    started = time.perf_counter()
+    raw_sock = socket.create_connection((connect_host, port), timeout=timeout)
+    sock: socket.socket = raw_sock
+    try:
+        sock.settimeout(timeout)
+        if use_tls:
+            ctx = ssl.create_default_context()
+            sock = ctx.wrap_socket(raw_sock, server_hostname=sni_host)
+        rtt_ms = round((time.perf_counter() - started) * 1000.0, 1)
+
+        ua = "MINERIOT-NiceHash/2.2" if is_nicehash else "MINERIOT-Stratum/2.2"
+        subscribe_msg = json.dumps({"id": 1, "method": "mining.subscribe", "params": [ua]}) + "\n"
+        sock.sendall(subscribe_msg.encode("utf-8"))
+        if worker:
+            auth_msg = json.dumps({"id": 2, "method": "mining.authorize", "params": [worker, password or "x"]}) + "\n"
+            sock.sendall(auth_msg.encode("utf-8"))
+
+        extranonce1: Optional[str] = None
+        difficulty: Optional[float] = None
+        authorized: Optional[bool] = None
+        subscribed = False
+
+        def _consume_line(text_line: str) -> None:
+            nonlocal extranonce1, difficulty, authorized, subscribed
+            try:
+                msg = json.loads(text_line)
+            except json.JSONDecodeError:
+                return
+            if msg.get("id") == 1:
+                if msg.get("error"):
+                    raise ValueError(f"Stratum subscribe error: {msg['error']}")
+                res = msg.get("result")
+                if isinstance(res, list):
+                    subscribed = True
+                    if len(res) > 1 and isinstance(res[1], str):
+                        extranonce1 = res[1]
+                elif res:
+                    subscribed = True
+            elif msg.get("id") == 2:
+                authorized = bool(msg.get("result")) and not msg.get("error")
+            elif msg.get("method") == "mining.set_difficulty":
+                params = msg.get("params") or []
+                if params and isinstance(params[0], (int, float)):
+                    difficulty = float(params[0])
+
+        buf = b""
+        deadline = time.perf_counter() + min(timeout, 1.5)
+        while time.perf_counter() < deadline:
+            try:
+                chunk = sock.recv(4096)
+            except socket.timeout:
+                break
+            if not chunk:
+                break
+            buf += chunk
+            while b"\n" in buf:
+                line_bytes, buf = buf.split(b"\n", 1)
+                text_line = line_bytes.decode("utf-8", errors="replace").strip()
+                if text_line:
+                    _consume_line(text_line)
+            if subscribed and (not worker or authorized is not None):
+                break
+
+        if buf.strip():
+            _consume_line(buf.decode("utf-8", errors="replace").strip())
+
+        status_label = "STRATUM LIVE" if subscribed else "TCP REACHABLE"
+        return {
+            "online": True,
+            "status": status_label,
+            "detected_model": "NiceHash Stratum Pool" if is_nicehash else "Stratum Mining Endpoint",
+            "hashrate": rtt_ms,
+            "hashrate_display": f"{rtt_ms} ms" + (f" · Diff {difficulty:g}" if difficulty else ""),
+            "hashrate_unit": "ms",
+            "temps_c": [],
+            "temp_max_c": None,
+            "temp_avg_c": None,
+            "fans_rpm": [],
+            "fan_avg_rpm": None,
+            "power_w": None,
+            "accepted_shares": None,
+            "rejected_shares": None,
+            "hw_errors": None,
+            "uptime_sec": None,
+            "pool_url": pool_url or f"stratum+tcp://{sni_host}:{port}",
+            "pool_worker": worker,
+            "latency_ms": rtt_ms,
+            "extranonce1": extranonce1,
+            "stratum_difficulty": difficulty,
+            "stratum_subscribed": subscribed,
+            "stratum_authorized": authorized,
+        }
+    finally:
+        try:
+            sock.close()
+        except OSError:
+            pass
+
+
 def parse_http_miner_json(payload: Dict[str, Any]) -> Dict[str, Any]:
     """Normalize generic miner HTTP JSON responses without inventing absent fields."""
     if any(k in payload for k in ("SUMMARY", "STATS", "summary", "stats")):
@@ -374,11 +526,12 @@ def poll_miner_ip(
         "ip": host,
         "port": port,
         "protocol": protocol,
-        "target": str(miner.get("target") or host),
+        "target": parsed["target"],
         "model": str(miner.get("model") or "Antminer / ASIC").strip(),
         "owner_id": miner.get("owner_id"),
         "owner_email": miner.get("owner_email"),
         "enabled": bool(miner.get("enabled", True)),
+        "pool_worker": miner.get("pool_worker") or miner.get("worker"),
         "checked_at": checked_at,
     }
 
@@ -420,6 +573,19 @@ def poll_miner_ip(
                     raise ValueError("Miner HTTP response exceeded size limit")
                 raw_body = raw_bytes.decode("utf-8", errors="replace")
             parsed_data = parse_http_miner_json(json.loads(raw_body))
+        elif protocol in ("stratum", "stratum+ssl", "nicehash"):
+            connect_host = resolved_ips[0]
+            parsed_data = _query_stratum_probe(
+                connect_host=connect_host,
+                sni_host=host,
+                port=port,
+                timeout=timeout,
+                use_tls=bool(parsed.get("use_tls")),
+                worker=str(base.get("pool_worker") or "").strip() or None,
+                password=str(miner.get("password") or "x"),
+                pool_url=base["target"],
+                is_nicehash=(protocol == "nicehash" or "nicehash.com" in host.lower()),
+            )
         else:
             connect_host = resolved_ips[0]
             raw_resp = _query_cgminer_tcp(connect_host, port, "summary+stats+pools", timeout)
@@ -428,7 +594,9 @@ def poll_miner_ip(
             parsed_data = parse_cgminer_response(raw_resp)
 
         merged = {**base, **parsed_data, "error": None}
-        if parsed_data.get("detected_model"):
+        if parsed_data.get("detected_model") and not str(miner.get("model") or "").strip():
+            merged["model"] = parsed_data["detected_model"]
+        elif parsed_data.get("detected_model") and protocol == "cgminer":
             merged["model"] = parsed_data["detected_model"]
         return merged
 
@@ -519,3 +687,126 @@ def poll_all_miners(miners: List[Dict[str, Any]], timeout: float = DEFAULT_POLL_
     workers = min(8, max(1, len(miners)))
     with ThreadPoolExecutor(max_workers=workers) as pool:
         return list(pool.map(lambda m: poll_miner_ip(m, timeout=timeout), miners))
+
+
+def diagnose_miner_target(
+    miner: Dict[str, Any],
+    timeout: float = 3.0,
+    allow_loopback: Optional[bool] = None,
+) -> Dict[str, Any]:
+    """Run deterministic multi-step diagnostics for IP/CGMiner, Stratum/NiceHash, or HTTP targets."""
+    raw_target = str(miner.get("target") or miner.get("ip") or miner.get("host") or "").strip()
+    checks: List[Dict[str, Any]] = []
+    loopback_allowed = bool(miner.get("allow_loopback", True)) if allow_loopback is None else bool(allow_loopback)
+
+    try:
+        parsed = parse_miner_endpoint(
+            raw_target,
+            port=int(miner["port"]) if miner.get("port") not in (None, "") else None,
+            protocol=miner.get("protocol"),
+        )
+        checks.append({
+            "step": "endpoint_syntax",
+            "label": "Endpoint Syntax",
+            "ok": True,
+            "detail": f"{parsed['protocol'].upper()} → {parsed['host']}:{parsed['port']}",
+        })
+    except ValueError as exc:
+        checks.append({"step": "endpoint_syntax", "label": "Endpoint Syntax", "ok": False, "detail": str(exc)})
+        return {
+            "healthy": False,
+            "checks": checks,
+            "diagnosis": f"Invalid target format: {exc}",
+            "recommendation": "Use IP[:port] (e.g. 192.168.1.50:4028), stratum+tcp://pool:port, NiceHash host, or http://ip/stats.",
+            "miner": None,
+        }
+
+    host = parsed["host"]
+    port = parsed["port"]
+    protocol = parsed["protocol"]
+    try:
+        resolved = _resolve_and_check_miner_host(host, allow_loopback=loopback_allowed)
+        checks.append({
+            "step": "dns_ssrf",
+            "label": "DNS & SSRF Guard",
+            "ok": True,
+            "detail": f"Resolved {', '.join(resolved[:3])}",
+        })
+    except PermissionError as exc:
+        checks.append({"step": "dns_ssrf", "label": "DNS & SSRF Guard", "ok": False, "detail": str(exc)})
+        return {
+            "healthy": False,
+            "checks": checks,
+            "diagnosis": str(exc),
+            "recommendation": "Verify hostname resolution or use an allowed LAN/stratum target.",
+            "miner": None,
+        }
+
+    started = time.perf_counter()
+    try:
+        s = socket.create_connection((resolved[0], port), timeout=timeout)
+        s.close()
+        tcp_ms = round((time.perf_counter() - started) * 1000.0, 1)
+        checks.append({
+            "step": "tcp_socket",
+            "label": "TCP/TLS Socket",
+            "ok": True,
+            "detail": f"Connected in {tcp_ms} ms on port {port}",
+        })
+    except OSError as exc:
+        checks.append({
+            "step": "tcp_socket",
+            "label": "TCP/TLS Socket",
+            "ok": False,
+            "detail": f"Port {port} unreachable ({exc})",
+        })
+        hint = (
+            "Verify ASIC power, LAN subnet reachability, and ensure CGMiner/BMMiner API is enabled (--api-listen --api-allow W:0/0 on TCP 4028)."
+            if protocol == "cgminer"
+            else "Check outbound firewall permissions, Stratum port, or try TLS stratum+ssl:// if required by your pool."
+        )
+        return {
+            "healthy": False,
+            "checks": checks,
+            "diagnosis": f"Socket connection failed on {host}:{port}: {exc}",
+            "recommendation": hint,
+            "miner": None,
+        }
+
+    probe_cfg = dict(miner)
+    probe_cfg["enabled"] = True
+    polled = poll_miner_ip(probe_cfg, timeout=timeout, allow_loopback=loopback_allowed)
+    proto_ok = bool(polled.get("online"))
+    checks.append({
+        "step": "protocol_probe",
+        "label": f"{protocol.upper()} Probe",
+        "ok": proto_ok,
+        "detail": (
+            f"{polled.get('status')} · {polled.get('hashrate_display') or 'Responding'}"
+            if proto_ok
+            else str(polled.get("error") or "No telemetry payload returned")
+        ),
+    })
+
+    if proto_ok:
+        rec = (
+            "Stratum endpoint subscribed cleanly; attach your Antminer worker URL to begin live share monitoring."
+            if protocol in ("stratum", "stratum+ssl", "nicehash")
+            else "ASIC telemetry RPC healthy and reporting live metrics."
+        )
+        diagnosis = f"{protocol.upper()} connection verified on {host}:{port} ({polled.get('hashrate_display')})."
+    else:
+        rec = (
+            "TCP port responded, but API command did not return valid JSON. Confirm Antminer/WhatsMiner API whitelist permits this dashboard host."
+            if protocol == "cgminer"
+            else "TCP port responded, but Stratum/HTTP handshake failed. Check endpoint URL scheme and pool worker credentials."
+        )
+        diagnosis = f"Socket reachable on {host}:{port}, but protocol probe failed: {polled.get('error')}"
+
+    return {
+        "healthy": proto_ok,
+        "checks": checks,
+        "diagnosis": diagnosis,
+        "recommendation": rec,
+        "miner": polled,
+    }

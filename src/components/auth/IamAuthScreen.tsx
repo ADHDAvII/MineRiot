@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, KeyRound, ShieldCheck, Sparkles, UserPlus } from 'lucide-react';
+import { ArrowLeft, KeyRound, MailCheck, ShieldCheck, Sparkles, UserPlus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { BrandBanner, BrandLogo } from '../common/BrandLogo';
 import { PasswordInput } from '../common/PasswordInput';
@@ -8,10 +8,25 @@ interface IamAuthScreenProps {
   onClose?: () => void;
 }
 
+function getInitialInviteToken(): string {
+  if (typeof window === 'undefined') return '';
+  return new URLSearchParams(window.location.search).get('invite')?.trim() || '';
+}
+
 export const IamAuthScreen: React.FC<IamAuthScreenProps> = ({ onClose }) => {
-  const { hasAdmin, demoEnabled, isFirebaseConfigured, signInWithGoogle, loginIam, registerAdmin, registerUser } = useAuth();
-  const [mode, setMode] = useState<'login' | 'signup' | 'admin-bootstrap'>(
-    hasAdmin ? 'login' : 'admin-bootstrap',
+  const {
+    hasAdmin,
+    demoEnabled,
+    isFirebaseConfigured,
+    signInWithGoogle,
+    loginIam,
+    registerAdmin,
+    registerUser,
+    acceptInvite,
+  } = useAuth();
+  const initialInvite = getInitialInviteToken();
+  const [mode, setMode] = useState<'login' | 'signup' | 'invite' | 'admin-bootstrap'>(
+    initialInvite ? 'invite' : hasAdmin ? 'login' : 'admin-bootstrap',
   );
   const [identifier, setIdentifier] = useState('');
   const [email, setEmail] = useState('');
@@ -20,6 +35,7 @@ export const IamAuthScreen: React.FC<IamAuthScreenProps> = ({ onClose }) => {
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
   const [setupKey, setSetupKey] = useState('');
+  const [inviteToken, setInviteToken] = useState(initialInvite);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,6 +52,20 @@ export const IamAuthScreen: React.FC<IamAuthScreenProps> = ({ onClose }) => {
           password,
           displayName,
           setupKey,
+          asFounder: true,
+          title: 'Founder & CTO',
+        });
+      } else if (mode === 'invite') {
+        if (!inviteToken.trim()) {
+          throw new Error('Paste your Invite Token from your Administrator.');
+        }
+        await acceptInvite({
+          inviteToken: inviteToken.trim(),
+          email: email.trim() || undefined,
+          username: username.trim() || undefined,
+          phone: phone.trim() || undefined,
+          password,
+          displayName,
         });
       } else if (mode === 'signup') {
         if (!email.trim() && !username.trim() && !phone.trim()) {
@@ -105,13 +135,15 @@ export const IamAuthScreen: React.FC<IamAuthScreenProps> = ({ onClose }) => {
         <div className="iam-auth-brand">
           <BrandLogo size={42} shine />
           <div>
-            <div className="noc-kicker">MINERIOT · BLOCKCHAIN · DATA · AUTOMATION</div>
+            <div className="noc-kicker">MINERIOT ACCOUNT · LOGIN · SIGN UP · SSO · INVITE</div>
             <h1 style={{ margin: '2px 0 0', fontSize: 18, fontWeight: 700, color: '#ffffff' }}>
               {mode === 'admin-bootstrap'
-                ? 'Initialize Primary Admin'
-                : mode === 'signup'
-                  ? 'Sign Up · Create Account'
-                  : 'Sign In to MINERIOT'}
+                ? 'Founder & CTO Global Admin Setup'
+                : mode === 'invite'
+                  ? 'Accept Team Invite'
+                  : mode === 'signup'
+                    ? 'Sign Up · Create Account'
+                    : 'Login to Account'}
             </h1>
           </div>
         </div>
@@ -123,7 +155,7 @@ export const IamAuthScreen: React.FC<IamAuthScreenProps> = ({ onClose }) => {
               className={`iam-auth-tab ${mode === 'admin-bootstrap' ? 'is-active' : ''}`}
               onClick={() => { setMode('admin-bootstrap'); setError(null); }}
             >
-              <ShieldCheck size={12} style={{ display: 'inline', marginRight: 4 }} /> Admin Setup
+              <ShieldCheck size={12} style={{ display: 'inline', marginRight: 4 }} /> Founder &amp; CTO
             </button>
           )}
           <button
@@ -131,7 +163,7 @@ export const IamAuthScreen: React.FC<IamAuthScreenProps> = ({ onClose }) => {
             className={`iam-auth-tab ${mode === 'login' ? 'is-active' : ''}`}
             onClick={() => { setMode('login'); setError(null); }}
           >
-            <KeyRound size={12} style={{ display: 'inline', marginRight: 5 }} /> Sign In
+            <KeyRound size={12} style={{ display: 'inline', marginRight: 5 }} /> Login
           </button>
           <button
             type="button"
@@ -139,6 +171,13 @@ export const IamAuthScreen: React.FC<IamAuthScreenProps> = ({ onClose }) => {
             onClick={() => { setMode('signup'); setError(null); }}
           >
             <UserPlus size={12} style={{ display: 'inline', marginRight: 5 }} /> Sign Up
+          </button>
+          <button
+            type="button"
+            className={`iam-auth-tab ${mode === 'invite' ? 'is-active' : ''}`}
+            onClick={() => { setMode('invite'); setError(null); }}
+          >
+            <MailCheck size={12} style={{ display: 'inline', marginRight: 5 }} /> Invite
           </button>
         </div>
 
@@ -149,15 +188,23 @@ export const IamAuthScreen: React.FC<IamAuthScreenProps> = ({ onClose }) => {
           className="unified-pill-btn"
           style={{
             justifyContent: 'center',
+            gap: 10,
             padding: '10px 14px',
-            background: '#ffffff',
-            color: '#0f172a',
+            background: 'linear-gradient(145deg, rgba(var(--demo-accent-rgb), 0.14), var(--demo-panel-raised, var(--demo-panel)))',
+            color: 'var(--demo-text)',
+            border: '1px solid rgba(var(--demo-accent-rgb), 0.36)',
             fontWeight: 700,
             borderRadius: 10,
             marginBottom: 4,
           }}
         >
-          <span>G &nbsp; Continue with Google SSO</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
+          </svg>
+          <span>Continue with Google SSO</span>
         </button>
 
         {!hasAdmin && mode === 'admin-bootstrap' && (
@@ -177,7 +224,20 @@ export const IamAuthScreen: React.FC<IamAuthScreenProps> = ({ onClose }) => {
         )}
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {(mode === 'signup' || mode === 'admin-bootstrap') && (
+          {mode === 'invite' && (
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11, color: 'var(--noc-muted)' }}>
+              Invite Token
+              <input
+                className="ui-input"
+                type="text"
+                placeholder="Paste invite token from Founder / Admin"
+                value={inviteToken}
+                onChange={e => setInviteToken(e.target.value)}
+                required
+              />
+            </label>
+          )}
+          {(mode === 'signup' || mode === 'invite' || mode === 'admin-bootstrap') && (
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11, color: 'var(--noc-muted)' }}>
               Full Name
               <input
@@ -274,13 +334,15 @@ export const IamAuthScreen: React.FC<IamAuthScreenProps> = ({ onClose }) => {
             className="unified-pill-btn is-primary"
             style={{ justifyContent: 'center', padding: '10px 14px', fontSize: 12 }}
           >
-            {submitting
+              {submitting
               ? 'Authenticating...'
               : mode === 'admin-bootstrap'
-                ? 'Create Admin Account & Launch'
-                : mode === 'signup'
-                  ? 'Create User Account (Viewer)'
-                  : 'Sign In to MINERIOT'}
+                ? 'Initialize Global Admin (Founder & CTO)'
+                : mode === 'invite'
+                  ? 'Accept Invite & Launch Account'
+                  : mode === 'signup'
+                    ? 'Sign Up (Viewer Account)'
+                    : 'Login to Account'}
           </button>
         </form>
 

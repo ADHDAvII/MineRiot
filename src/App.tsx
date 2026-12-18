@@ -18,7 +18,6 @@ import {
   Info,
   LayoutDashboard,
   Lock,
-  Menu,
   Network,
   Radio,
   RefreshCw,
@@ -52,7 +51,7 @@ import { SystemView } from './components/system/SystemView';
 import { LiveFeedView } from './components/telemetry/LiveFeedView';
 import { TelemetryView } from './components/telemetry/TelemetryView';
 import { WalletView } from './components/wallet/WalletView';
-import { BrandMark } from './components/common/BrandLogo';
+import { BrandLogo, BrandMark, BrandWorkflowOverlay } from './components/common/BrandLogo';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LiveTelemetryProvider, useLiveTelemetry } from './context/LiveTelemetryContext';
 import { MiningProvider } from './context/MiningContext';
@@ -88,7 +87,7 @@ const NAVIGATION_GROUPS: NavigationGroup[] = [
       { id: 'dashboard', label: 'Overview', icon: <LayoutDashboard size={17} strokeWidth={1.7} /> },
       { id: 'live', label: 'Live feed', icon: <Globe size={17} strokeWidth={1.7} /> },
       { id: 'billing', label: 'Billing & Plans', icon: <CreditCard size={17} strokeWidth={1.7} /> },
-      { id: 'account', label: 'Account & SSO', icon: <UserRound size={17} strokeWidth={1.7} /> },
+      { id: 'account', label: 'Account', icon: <UserRound size={17} strokeWidth={1.7} /> },
     ],
   },
   {
@@ -139,7 +138,12 @@ function updateTabLocation(tab: TabType, replace = false) {
 }
 
 function CircuitCoreLogo() {
-  return <BrandMark />;
+  return (
+    <>
+      <BrandMark />
+      <BrandWorkflowOverlay />
+    </>
+  );
 }
 
 const MainLayout: React.FC<{ isDemoMode: boolean }> = ({ isDemoMode }) => {
@@ -151,6 +155,13 @@ const MainLayout: React.FC<{ isDemoMode: boolean }> = ({ isDemoMode }) => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
+  const [isSwitchingPage, setIsSwitchingPage] = useState(false);
+  const [switchingLabel, setSwitchingLabel] = useState('Loading');
+  const pageSwitchTimerRef = useRef<number | null>(null);
+  const [searchExpanded, setSearchExpanded] = useState(false);
+  const [universalQuery, setUniversalQuery] = useState('');
+  const searchShellRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -170,7 +181,7 @@ const MainLayout: React.FC<{ isDemoMode: boolean }> = ({ isDemoMode }) => {
   } = useLiveTelemetry();
   const unresolvedCount = incidents.filter(incident => !incident.resolved).length;
   const activePage = NAVIGATION_GROUPS.flatMap(group => group.pages).find(page => page.id === currentTab)
-    ?? (currentTab === 'account' ? { label: 'Account & IAM' } : undefined);
+    ?? (currentTab === 'account' ? { label: 'Account' } : undefined);
   const profileName = iamUser?.displayName || userProfile?.displayName || user?.displayName || iamUser?.username || 'Guest';
   const profileEmail = iamUser?.email || userProfile?.email || user?.email || 'Not signed in';
   const profilePhotoUrl = userProfile?.photoURL || user?.photoURL || null;
@@ -180,6 +191,32 @@ const MainLayout: React.FC<{ isDemoMode: boolean }> = ({ isDemoMode }) => {
   useEffect(() => {
     document.title = `${isIamAuthOpen ? 'Sign in' : activePage?.label ?? 'Overview'} | MINERIOT`;
   }, [activePage?.label, isIamAuthOpen]);
+
+  useEffect(() => {
+    const onGlobalKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSearchExpanded(false);
+      } else if (
+        (e.key === '/' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement))
+        || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')
+      ) {
+        e.preventDefault();
+        setSearchExpanded(true);
+        window.setTimeout(() => searchInputRef.current?.focus(), 60);
+      }
+    };
+    const onOutsideSearch = (e: PointerEvent) => {
+      if (e.target instanceof Node && !searchShellRef.current?.contains(e.target) && !universalQuery.trim()) {
+        setSearchExpanded(false);
+      }
+    };
+    document.addEventListener('keydown', onGlobalKey);
+    document.addEventListener('pointerdown', onOutsideSearch);
+    return () => {
+      document.removeEventListener('keydown', onGlobalKey);
+      document.removeEventListener('pointerdown', onOutsideSearch);
+    };
+  }, [universalQuery]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(max-width: 760px)');
@@ -337,6 +374,15 @@ const MainLayout: React.FC<{ isDemoMode: boolean }> = ({ isDemoMode }) => {
       openAuthPromptFor(nextTab);
       return;
     }
+    if (nextTab !== currentTab) {
+      const targetPage = NAVIGATION_GROUPS.flatMap(g => g.pages).find(p => p.id === nextTab);
+      setSwitchingLabel(`Loading ${targetPage?.label || 'view'}…`);
+      setIsSwitchingPage(true);
+      if (pageSwitchTimerRef.current) window.clearTimeout(pageSwitchTimerRef.current);
+      pageSwitchTimerRef.current = window.setTimeout(() => {
+        setIsSwitchingPage(false);
+      }, 280);
+    }
     setCurrentTab(nextTab);
     updateTabLocation(nextTab);
     setMobileMenuOpen(false);
@@ -419,7 +465,6 @@ const MainLayout: React.FC<{ isDemoMode: boolean }> = ({ isDemoMode }) => {
             {!sidebarCollapsed && (
               <div className="demo-brand-copy">
                 <strong>MINERIOT</strong>
-                <span>BLOCKCHAIN · DATA</span>
               </div>
             )}
           </button>
@@ -536,14 +581,17 @@ const MainLayout: React.FC<{ isDemoMode: boolean }> = ({ isDemoMode }) => {
           <div className="demo-topbar-start">
             <button
               type="button"
-              className="demo-icon-button"
-              aria-label="Toggle hamburger menu"
+              className="demo-icon-button mineriot-menu-trigger"
+              aria-label="Toggle MINERIOT navigation menu"
               aria-controls="main-navigation"
               aria-expanded={window.matchMedia('(max-width: 760px)').matches ? mobileMenuOpen : !sidebarCollapsed}
               onClick={toggleNavigation}
-              title="Menu"
+              title="Toggle navigation menu"
             >
-              <Menu size={18} />
+              <span className="mineriot-menu-orb" aria-hidden="true">
+                <BrandMark className="mineriot-menu-img" />
+                <BrandWorkflowOverlay />
+              </span>
             </button>
             <button
               type="button"
@@ -558,18 +606,104 @@ const MainLayout: React.FC<{ isDemoMode: boolean }> = ({ isDemoMode }) => {
             </div>
           </div>
           <div className="demo-topbar-actions">
+            <div
+              ref={searchShellRef}
+              className={`spa-universal-search ${searchExpanded ? 'is-expanded' : ''}`}
+            >
+              <button
+                type="button"
+                className="spa-search-mag-btn"
+                aria-label="Open universal search"
+                aria-expanded={searchExpanded}
+                title="Universal search (Ctrl+K or /)"
+                onClick={() => {
+                  const next = !searchExpanded;
+                  setSearchExpanded(next);
+                  if (next) window.setTimeout(() => searchInputRef.current?.focus(), 60);
+                }}
+              >
+                <span className="spa-search-mag-ring" aria-hidden="true" />
+                <Search size={15} className="spa-search-mag-icon" />
+              </button>
+              <div className="spa-search-expand">
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  className="spa-search-input"
+                  placeholder="Search anything across MINERIOT…"
+                  aria-label="Global universal search"
+                  value={universalQuery}
+                  onFocus={() => setSearchExpanded(true)}
+                  onChange={e => setUniversalQuery(e.target.value)}
+                />
+                {universalQuery && (
+                  <button
+                    type="button"
+                    className="spa-search-clear"
+                    aria-label="Clear search"
+                    onClick={() => {
+                      setUniversalQuery('');
+                      setSearchExpanded(false);
+                    }}
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
+              {searchExpanded && (
+                <div className="spa-search-dropdown" role="listbox" aria-label="Universal search results">
+                  {NAVIGATION_GROUPS.flatMap(group =>
+                    group.pages.map(page => ({
+                      id: `nav-${page.id}`,
+                      label: page.label,
+                      meta: `${group.label} · ${page.label}`,
+                      badge: 'View',
+                      onRun: () => handleNavigate(page.id),
+                    })),
+                  )
+                    .concat([
+                      { id: 'set-open', label: 'Settings', meta: 'Themes, Currency, Sync & Alerts', badge: 'Settings', onRun: handleOpenSettings },
+                      { id: 'acc-open', label: 'Account', meta: 'Login, Sign Up, SSO & Invites', badge: 'Account', onRun: handleOpenAccountSettings },
+                      { id: 'poll-now', label: 'Sync Telemetry', meta: 'Poll LAN miners & market feeds', badge: 'Sync', onRun: () => { if (!isLockedGuest && backendConnected) void pollLiveMiners(); else handleOpenSettings(); } },
+                      ...miners.slice(0, 6).map(m => ({
+                        id: `m-${m.id}`,
+                        label: m.name || m.ipAddress,
+                        meta: `${m.model} · ${m.status}`,
+                        badge: 'Device',
+                        onRun: () => handleNavigate('miners'),
+                      })),
+                    ])
+                    .filter(it => !universalQuery.trim() || `${it.label} ${it.meta} ${it.badge}`.toLowerCase().includes(universalQuery.trim().toLowerCase()))
+                    .slice(0, 9)
+                    .map(it => (
+                      <button
+                        key={it.id}
+                        type="button"
+                        className="spa-search-result"
+                        onClick={() => {
+                          it.onRun();
+                          setSearchExpanded(false);
+                        }}
+                      >
+                        <div>
+                          <strong>{it.label}</strong>
+                          <span>{it.meta}</span>
+                        </div>
+                        <small>{it.badge}</small>
+                      </button>
+                    ))}
+                </div>
+              )}
+            </div>
             <button
               type="button"
-              className="demo-cmdk-trigger"
-              onClick={() => setIsCommandOpen(true)}
-              aria-label="Open command palette"
-              title="Quick jump (Ctrl+K)"
+              className="spa-settings-btn"
+              onClick={handleOpenSettings}
+              aria-label="Settings"
+              title="Settings"
             >
-              <Search size={13} />
-              <span className="demo-cmdk-label">Quick jump…</span>
-              <kbd className="demo-kbd">
-                <Command size={10} />K
-              </kbd>
+              <span className="spa-settings-ring" aria-hidden="true" />
+              <Settings size={17} className="spa-settings-gear" />
             </button>
             <button
               type="button"
@@ -658,6 +792,13 @@ const MainLayout: React.FC<{ isDemoMode: boolean }> = ({ isDemoMode }) => {
           </div>
         </div>
         <main className="noc-main demo-content spa-view-stage" key={currentTab}>
+        {isSwitchingPage && (
+          <div className="spa-page-loader" role="status" aria-live="polite">
+            <BrandLogo size={64} shine />
+            <strong className="mineriot-metal-name" style={{ fontSize: 13, letterSpacing: '0.14em' }}>MINERIOT</strong>
+            <span>{switchingLabel}</span>
+          </div>
+        )}
         {(!isLockedGuest && currentTab === 'dashboard') && <DashboardView onNavigateTab={tab => handleNavigate(tab as TabType)} alertsMuted={alertsMuted} />}
         {currentTab === 'live' && <LiveFeedView onRequestAuth={isLockedGuest ? () => openAuthPromptFor('dashboard') : undefined} />}
         {currentTab === 'billing' && <BillingView onRequestAuth={isLockedGuest ? () => openAuthPromptFor('billing') : undefined} />}
@@ -745,8 +886,8 @@ const MainLayout: React.FC<{ isDemoMode: boolean }> = ({ isDemoMode }) => {
           ),
           {
             id: 'act-settings',
-            label: 'Workspace Preferences & Theme',
-            description: 'Switch AMOLED/Dim/Light theme, accents, and add LAN IPs',
+            label: 'Settings',
+            description: 'Theme, accents, currency, sync cadence, alerts, and devices',
             category: 'Action',
             icon: <Settings size={15} />,
             onSelect: handleOpenSettings,
@@ -848,7 +989,15 @@ const AccessBoundary: React.FC = () => {
   const isDemoMode = !isFirebaseConfigured && (!isProduction || isLocalHost);
 
   if (isLoading || iamLoading) {
-    return <div className="noc-access-screen"><p role="status">Checking authentication and approved site access…</p></div>;
+    return (
+      <div className="noc-access-screen">
+        <div className="spa-page-loader" role="status" aria-live="polite">
+          <BrandLogo size={64} shine />
+          <strong className="mineriot-metal-name" style={{ fontSize: 14, letterSpacing: '0.14em' }}>MINERIOT</strong>
+          <span>Checking authentication and approved site access…</span>
+        </div>
+      </div>
+    );
   }
   if (iamEnabled && !isFirebaseConfigured) {
     return <WorkspaceProviders isDemoMode={false} />;

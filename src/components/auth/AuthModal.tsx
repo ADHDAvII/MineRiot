@@ -419,7 +419,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                     type="button"
                     onClick={handleGoogleAuth}
                     disabled={loading}
-                    className="w-full py-2.5 bg-[#1f2430] hover:bg-[#282e3e] text-white border border-[#282e3e] hover:border-[#f39200] font-semibold rounded-lg text-xs transition-all flex items-center justify-center gap-2.5 shadow-sm cursor-pointer disabled:opacity-50"
+                    style={{
+                      background: 'linear-gradient(145deg, rgba(var(--demo-accent-rgb), 0.14), var(--demo-panel-raised, var(--demo-panel)))',
+                      color: 'var(--demo-text)',
+                      borderColor: 'rgba(var(--demo-accent-rgb), 0.36)',
+                    }}
+                    className="w-full py-2.5 border font-semibold rounded-lg text-xs transition-all flex items-center justify-center gap-2.5 shadow-sm cursor-pointer disabled:opacity-50"
                   >
                     {loading ? (
                       <Loader2 className="w-4 h-4 animate-spin" />

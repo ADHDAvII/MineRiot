@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "MINERIOT",
+    "slug": "mineriot",
+    "version": "2.1.5",
+    "orientation": "default",
+    "icon": "./assets/images/mineriot-logo-hd.jpg",
+    "scheme": "mineriot",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.mineriot.telemetry",
+      "icon": "./assets/images/mineriot-logo-hd.jpg"
+    },
+    "android": {
+      "package": "com.mineriot.telemetry",
+      "adaptiveIcon": {
+        "backgroundColor": "#000000",
+        "foregroundImage": "./assets/images/mineriot-logo-hd.jpg"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "server",
+      "favicon": "./assets/images/mineriot-logo-hd.jpg"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#000000",
+          "image": "./assets/images/mineriot-logo-hd.jpg",
+          "imageWidth": 110
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

@@ -1,83 +1,258 @@
 {
-  "version": 1,
   "skills": {
+    "eas-app-stores": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "1e7f6e78962fee16491dc004a32656021c972f7f3500222b0e26a115ee3e868c",
+      "skillPath": "plugins/expo/skills/eas-app-stores/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "eas-hosting": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "5066b216cdcd141a633ec1ceed5b2f2c29226686f5f80d510fa3f51c537d90ff",
+      "skillPath": "plugins/expo/skills/eas-hosting/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "eas-observe": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "8dc288db9e9f7c94a645d232886a89a7401a665fc577902242c521d733c8f504",
+      "skillPath": "plugins/expo/skills/eas-observe/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "eas-simulator": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "15671d2179a1613756b1a38e53bcadbe1e5d3a6f80c751d0a513809b893a54e1",
+      "skillPath": "plugins/expo/skills/eas-simulator/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "eas-update": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "e4b54b70ac607f3750f5518bed83bffee3c0d5a1195753058b84c0f42c21473a",
+      "skillPath": "plugins/expo/skills/eas-update/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "eas-update-insights": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "5ac8bd82f12753309f75c231e743f89ecd9e6e2e6af1b552b7d9ce5d56edc205",
+      "skillPath": "plugins/expo/skills/eas-update-insights/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "eas-workflows": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "ecd2bfd95f4057414cf7bae1e2a1d81757b1906e49dd6386ff0a32ab9c2892f1",
+      "skillPath": "plugins/expo/skills/eas-workflows/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "expo-animation": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "b16ce0b66ffeb70479baa0095e06495a352debe12894b81ab98dbd40d93d43cd",
+      "skillPath": "plugins/expo/skills/expo-animation/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "expo-app-clip": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "d97a72838c74b1a02f91d48a13ea14b8db5f6f56d2fe31e5c5e060c49fca8e58",
+      "skillPath": "plugins/expo/skills/expo-app-clip/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "expo-brownfield": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "8a1334116a1fd1c0bc0d3d67f1c26e4ea3d5caa795b534a8d5bb13cfa402b941",
+      "skillPath": "plugins/expo/skills/expo-brownfield/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "expo-data-fetching": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "bda9f3549d963b6c518f1c34646b55cc1ec751ed69c128356b7ecb2f371d6c94",
+      "skillPath": "plugins/expo/skills/expo-data-fetching/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "expo-design-system": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "254dcadd51eadecb0582b8b2ae5083cf958f55fad13bc5d97ebac1f511f770c5",
+      "skillPath": "plugins/expo/skills/expo-design-system/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "expo-dev-client": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "e04d875eff8cbe80ff8179179eea3ed82865c9dbb9eb3172c831dcb4d94e632c",
+      "skillPath": "plugins/expo/skills/expo-dev-client/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "expo-dom": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "5f1a8d6723e2cf30cb080cdfccf5e828f3d2791ec2948629ac52372cd51f1f95",
+      "skillPath": "plugins/expo/skills/expo-dom/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "expo-examples": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "dfbc498b72eefb9a7baebbef4965b9cd8292f46c581b602d59012b88e92cf668",
+      "skillPath": "plugins/expo/skills/expo-examples/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "expo-mascot": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "6b50ac147a6f8ee36cb6d866b819b1b4642c1db9381aa16e05c35f66c0deb4cc",
+      "skillPath": "plugins/expo-experiments/skills/expo-mascot/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "expo-migrate-module": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "2023bebf4e915345d193b3f6bc6a2735056c4a8a6c365fb0f528fbade6ea0e1c",
+      "skillPath": "plugins/expo-experiments/skills/expo-migrate-module/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "expo-module": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "5bb6039b1d5d6b6ba9639ad992fb18e3d837c46f287036e649ecfcf1088af916",
+      "skillPath": "plugins/expo/skills/expo-module/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "expo-native-ui": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "6f2514b968534810bbabec5003d7ff9caa8553385e19fe6d6a7685ab5882e744",
+      "skillPath": "plugins/expo/skills/expo-native-ui/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "expo-overview": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "ca477599d6cc60eae11b8e1e216a5231984e9d3a2327b97067308027ef7fe7f9",
+      "skillPath": "plugins/expo/skills/expo-overview/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "expo-project-structure": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "04c927facb55e9983bb26451f4fa6acbde2b97650c6566942c223be4766a308d",
+      "skillPath": "plugins/expo/skills/expo-project-structure/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "expo-router": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "ee023d92fdf52f8ddf50c267b72e453e592249110e9ad262ed186248bc296199",
+      "skillPath": "plugins/expo/skills/expo-router/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "expo-ui": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "7314eef4d38959d0223f70ed05df364ef67b976dc181fa223cc482af338bc3d2",
+      "skillPath": "plugins/expo/skills/expo-ui/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "expo-upgrade": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "0fbe476e00eec104a22b593f6da3fd1c7b2f30ee3e110a29631d02503c955b20",
+      "skillPath": "plugins/expo/skills/expo-upgrade/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "expo-web-to-native": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "65528c78dbfdd32470b4f7f68960fd3545e6589d381c04fab44876466dd7c9d8",
+      "skillPath": "plugins/expo/skills/expo-web-to-native/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
     "extension-to-functions-codebase": {
-      "source": "firebase/agent-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/extension-to-functions-codebase/SKILL.md",
-      "computedHash": "4e3dc3f45d8a242139670fc3c65451cc79d0a48ddbeb961f35747e0ae17e987f"
+      "source": "firebase/agent-skills",
+      "sourceType": "github"
     },
     "firebase-ai-logic-basics": {
-      "source": "firebase/agent-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/firebase-ai-logic-basics/SKILL.md",
-      "computedHash": "6f29d33071169ad5b178bfa184569a016518f40691eacccbf655f753041d725b"
+      "source": "firebase/agent-skills",
+      "sourceType": "github"
     },
     "firebase-app-hosting-basics": {
-      "source": "firebase/agent-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/firebase-app-hosting-basics/SKILL.md",
-      "computedHash": "2a6d18aa098f97f0abadc095ed3bc7ad9e85a73b96439cd1f2795fb8dd4a34a7"
+      "source": "firebase/agent-skills",
+      "sourceType": "github"
     },
     "firebase-auth-basics": {
-      "source": "firebase/agent-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/firebase-auth-basics/SKILL.md",
-      "computedHash": "ea315ad88b6ae71e985736b6958a0d7819b56fc3cb86786a868eed5e4315d735"
+      "source": "firebase/agent-skills",
+      "sourceType": "github"
     },
     "firebase-basics": {
-      "source": "firebase/agent-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/firebase-basics/SKILL.md",
-      "computedHash": "68440f06d6d608d0551ae6d1830e2ea86eb52acbe9e43de95775d68c88b6e79b"
+      "source": "firebase/agent-skills",
+      "sourceType": "github"
     },
     "firebase-crashlytics": {
-      "source": "firebase/agent-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/firebase-crashlytics/SKILL.md",
-      "computedHash": "6a2140c7f16258a7ffc4ed951dbd7d9d222e0963c55ac730b632fcd5f56c9cc2"
+      "source": "firebase/agent-skills",
+      "sourceType": "github"
     },
     "firebase-data-connect": {
-      "source": "firebase/agent-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/firebase-data-connect-basics/SKILL.md",
-      "computedHash": "25e845ba0868d73eef4c4b7f1ad53dc4e6136ce158c44e9dfa57ce969795ea31"
+      "source": "firebase/agent-skills",
+      "sourceType": "github"
     },
     "firebase-firestore": {
-      "source": "firebase/agent-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/firebase-firestore/SKILL.md",
-      "computedHash": "462374260347e515548d6c5845c1777da677e2b221f179a7add1b32fa58aae47"
+      "source": "firebase/agent-skills",
+      "sourceType": "github"
     },
     "firebase-hosting-basics": {
-      "source": "firebase/agent-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/firebase-hosting-basics/SKILL.md",
-      "computedHash": "563dbdee0f164a5e623c18f98cf82b39516d4179253708c7a5d1d5cfd2bafb69"
+      "source": "firebase/agent-skills",
+      "sourceType": "github"
     },
     "firebase-remote-config-basics": {
-      "source": "firebase/agent-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/firebase-remote-config-basics/SKILL.md",
-      "computedHash": "ec683cc34d6729c898466accb95fc291263675b6b85c34e8eb3a2c6d5507985c"
+      "source": "firebase/agent-skills",
+      "sourceType": "github"
     },
     "firebase-security-rules-auditor": {
-      "source": "firebase/agent-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/firebase-security-rules-auditor/SKILL.md",
-      "computedHash": "c910ebaa427236f3b6d5e72112c85c44676dc9046787988dbd07c5573cca7f1b"
+      "source": "firebase/agent-skills",
+      "sourceType": "github"
     },
     "firestore-rules-creation": {
-      "source": "firebase/agent-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/firestore-rules-creation/SKILL.md",
-      "computedHash": "49f99748e1c7e41c055a1c3ba06f4afc6888bf534588401cd6fb55ecd09f22b4"
+      "source": "firebase/agent-skills",
+      "sourceType": "github"
     },
     "xcode-project-setup": {
-      "source": "firebase/agent-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/xcode-project-setup/SKILL.md",
-      "computedHash": "4a9dd789c0ec36ab3882b99a985c0fa2a7abf9bca04ac0d445be566e541d6231"
+      "source": "firebase/agent-skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

@@ -589,7 +589,7 @@ class MonitorCoordinator:
     ) -> List[Dict[str, Any]]:
         if actor is None:
             return list(items)
-        if include_all_for_admin and actor.get("role") == "admin":
+        if include_all_for_admin and actor.get("role") in iam_store.ADMIN_ROLES:
             return list(items)
         uid = actor.get("id")
         return [m for m in items if m.get("owner_id") == uid]
@@ -656,10 +656,12 @@ class MonitorCoordinator:
         port: Optional[int] = None,
         protocol: Optional[str] = None,
         model: str = "Bitmain Antminer Z15 Pro",
+        worker: Optional[str] = None,
+        password: str = "x",
         actor: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         parsed = miner_poller.parse_miner_endpoint(target, port=port, protocol=protocol)
-        is_admin = actor is None or actor.get("role") == "admin"
+        is_admin = actor is None or actor.get("role") in iam_store.ADMIN_ROLES
         ssrf_err = miner_poller.check_safe_miner_host(parsed["host"], allow_loopback=is_admin)
         if ssrf_err:
             raise PermissionError(ssrf_err)
@@ -675,11 +677,14 @@ class MonitorCoordinator:
             "protocol": parsed["protocol"],
             "target": parsed["target"],
             "model": model or "Bitmain Antminer Z15 Pro",
+            "pool_worker": worker.strip() if isinstance(worker, str) and worker.strip() else None,
             "owner_id": owner_id,
             "owner_email": owner_email,
             "allow_loopback": bool(is_admin),
             "enabled": True,
         }
+        # Probe with optional runtime pool password without persisting pool password to miners.json
+        probe_entry = {**entry, "password": password or "x"}
         with self._miners_lock:
             existing = miner_poller.load_miners(self.miners_path)
             for item in existing:
@@ -690,7 +695,7 @@ class MonitorCoordinator:
             filtered.append(entry)
             miner_poller.save_miners(self.miners_path, filtered)
 
-        polled = miner_poller.poll_miner_ip(entry, allow_loopback=bool(is_admin))
+        polled = miner_poller.poll_miner_ip(probe_entry, allow_loopback=bool(is_admin))
         with self._miners_lock:
             still_configured = any(
                 (m.get("id") or f"{m.get('ip')}:{m.get('port', 4028)}") == miner_id
@@ -702,8 +707,33 @@ class MonitorCoordinator:
                 self._live_miners = cached
                 self._miners_polled_at = time.strftime("%Y-%m-%d %H:%M:%S")
         if actor:
-            self.iam.record_audit(iam_store._actor_label(actor), "MINER_ADDED", f"{miner_id} ({entry['name']})")
+            self.iam.record_audit(iam_store._actor_label(actor), "MINER_ADDED", f"{miner_id} ({entry['name']} · {entry['protocol']})")
         return polled
+
+    def diagnose_miner(
+        self,
+        target: str,
+        port: Optional[int] = None,
+        protocol: Optional[str] = None,
+        worker: Optional[str] = None,
+        name: Optional[str] = None,
+        actor: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        is_admin = actor is None or actor.get("role") in iam_store.ADMIN_ROLES
+        report = miner_poller.diagnose_miner_target(
+            {
+                "target": target,
+                "port": port,
+                "protocol": protocol,
+                "worker": worker,
+                "name": name or target,
+            },
+            timeout=3.0,
+            allow_loopback=bool(is_admin),
+        )
+        if actor:
+            self.iam.record_audit(iam_store._actor_label(actor), "MINER_DIAGNOSED", f"{target} (healthy={report.get('healthy')})")
+        return report
 
     def toggle_miner_enabled(
         self,
@@ -712,7 +742,7 @@ class MonitorCoordinator:
         actor: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         needle = miner_id.strip()
-        is_admin = actor is None or actor.get("role") == "admin"
+        is_admin = actor is None or actor.get("role") in iam_store.ADMIN_ROLES
         target_entry: Optional[Dict[str, Any]] = None
 
         with self._miners_lock:
@@ -751,7 +781,7 @@ class MonitorCoordinator:
 
     def delete_miner(self, miner_id_or_ip: str, actor: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
         needle = miner_id_or_ip.strip()
-        is_admin = actor is None or actor.get("role") == "admin"
+        is_admin = actor is None or actor.get("role") in iam_store.ADMIN_ROLES
         with self._miners_lock:
             existing = miner_poller.load_miners(self.miners_path)
             kept: List[Dict[str, Any]] = []
@@ -781,6 +811,9 @@ class MonitorCoordinator:
         snap = self.get_state(actor={"role": "admin", "id": "admin"}, include_all_for_admin=True)
         return {
             "users": self.iam.list_users(),
+            "invites": self.iam.list_invites(),
+            "hasFounder": self.iam.has_founder(),
+            "roles": iam_store.ROLE_METADATA,
             "miners": snap.get("live_miners", []),
             "sites": [
                 {
@@ -1089,7 +1122,7 @@ def make_handler(coordinator: MonitorCoordinator) -> type[BaseHTTPRequestHandler
             user = self._require_user()
             if user is None:
                 return None
-            if user.get("role") not in ("admin", "operator"):
+            if not iam_store.has_permission(user, "miners:control"):
                 self._send_json(
                     {"error": "Operator or Admin access required for device controls"},
                     status=HTTPStatus.FORBIDDEN,
@@ -1102,7 +1135,7 @@ def make_handler(coordinator: MonitorCoordinator) -> type[BaseHTTPRequestHandler
             user = self._require_user()
             if user is None:
                 return None
-            if user.get("role") != "admin":
+            if user.get("role") not in iam_store.ADMIN_ROLES:
                 self._send_json({"error": "Admin privileges required"}, status=HTTPStatus.FORBIDDEN, no_store=True)
                 return None
             return user
@@ -1282,8 +1315,10 @@ def make_handler(coordinator: MonitorCoordinator) -> type[BaseHTTPRequestHandler
                     {
                         "iamEnabled": True,
                         "hasAdmin": coordinator.iam.has_admin(),
+                        "hasFounder": coordinator.iam.has_founder(),
                         "demoEnabled": iam_store.demo_access_enabled(),
                         "currentUser": user,
+                        "roles": iam_store.ROLE_METADATA,
                         "sso": {
                             "googleEnabled": bool(google_client_id),
                             "googleClientId": google_client_id,
@@ -1291,6 +1326,11 @@ def make_handler(coordinator: MonitorCoordinator) -> type[BaseHTTPRequestHandler
                     },
                     no_store=True,
                 )
+                return
+            if req_path == "/api/admin/invites":
+                if self._require_admin() is None:
+                    return
+                self._send_json({"ok": True, "invites": coordinator.iam.list_invites()}, no_store=True)
                 return
             if req_path == "/api/auth/sso/config":
                 google_client_id = (
@@ -1457,6 +1497,8 @@ def make_handler(coordinator: MonitorCoordinator) -> type[BaseHTTPRequestHandler
                         password=str(body.get("password") or ""),
                         display_name=str(body.get("displayName") or body.get("name") or ""),
                         setup_key=str(body.get("setupKey") or ""),
+                        as_founder=bool(body.get("asFounder", False)),
+                        title=str(body.get("title") or "") or None,
                     )
                     self._clear_login_failures()
                     self._send_json(
@@ -1534,6 +1576,48 @@ def make_handler(coordinator: MonitorCoordinator) -> type[BaseHTTPRequestHandler
                     cookies=[self._session_cookie_header("", clear=True)],
                     no_store=True,
                 )
+                return
+            if req_path == "/api/auth/accept-invite":
+                if self._login_is_throttled():
+                    self._send_json(
+                        {"error": "Too many attempts. Try again later."},
+                        status=HTTPStatus.TOO_MANY_REQUESTS,
+                        no_store=True,
+                    )
+                    return
+                try:
+                    res = coordinator.iam.accept_invite(
+                        invite_token=str(body.get("inviteToken") or body.get("token") or ""),
+                        email=str(body.get("email") or ""),
+                        password=str(body.get("password") or ""),
+                        display_name=str(body.get("displayName") or body.get("name") or ""),
+                        username=str(body.get("username") or "") or None,
+                        phone=str(body.get("phone") or "") or None,
+                    )
+                    self._clear_login_failures()
+                    self._send_json(
+                        {"ok": True, "user": res["user"]},
+                        cookies=[self._session_cookie_header(res["token"])],
+                        no_store=True,
+                    )
+                except PermissionError as exc:
+                    self._record_login_failure()
+                    self._send_json({"error": str(exc)}, status=HTTPStatus.FORBIDDEN, no_store=True)
+                except ValueError as exc:
+                    self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST, no_store=True)
+                return
+            if req_path == "/api/iam/claim-founder":
+                admin = self._require_admin()
+                if admin is None:
+                    return
+                try:
+                    updated = coordinator.iam.claim_founder_cto(
+                        actor=admin,
+                        title=str(body.get("title") or "Founder & CTO"),
+                    )
+                    self._send_json({"ok": True, "user": updated}, no_store=True)
+                except PermissionError as exc:
+                    self._send_json({"error": str(exc)}, status=HTTPStatus.FORBIDDEN, no_store=True)
                 return
             if req_path == "/api/auth/sso/google":
                 if self._login_is_throttled():
@@ -1657,6 +1741,36 @@ def make_handler(coordinator: MonitorCoordinator) -> type[BaseHTTPRequestHandler
                 except ValueError as exc:
                     self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST, no_store=True)
                 return
+            if req_path == "/api/admin/invites/create":
+                admin = self._require_admin()
+                if admin is None:
+                    return
+                try:
+                    created = coordinator.iam.create_invite(
+                        actor=admin,
+                        email=str(body.get("email") or ""),
+                        role=str(body.get("role") or "viewer"),
+                        title=str(body.get("title") or ""),
+                        expires_hours=int(body.get("expiresHours") or 72),
+                    )
+                    self._send_json({"ok": True, **created}, no_store=True)
+                except PermissionError as exc:
+                    self._send_json({"error": str(exc)}, status=HTTPStatus.FORBIDDEN, no_store=True)
+                except (ValueError, TypeError) as exc:
+                    self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST, no_store=True)
+                return
+            if req_path == "/api/admin/invites/revoke":
+                admin = self._require_admin()
+                if admin is None:
+                    return
+                try:
+                    coordinator.iam.revoke_invite(actor=admin, invite_id=str(body.get("inviteId") or ""))
+                    self._send_json({"ok": True}, no_store=True)
+                except PermissionError as exc:
+                    self._send_json({"error": str(exc)}, status=HTTPStatus.FORBIDDEN, no_store=True)
+                except ValueError as exc:
+                    self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST, no_store=True)
+                return
 
             # Device & Miner controls
             if req_path == "/api/miners":
@@ -1676,6 +1790,8 @@ def make_handler(coordinator: MonitorCoordinator) -> type[BaseHTTPRequestHandler
                         port=port_val,
                         protocol=str(body.get("protocol") or "").strip() or None,
                         model=str(body.get("model") or "Bitmain Antminer Z15 Pro").strip(),
+                        worker=str(body.get("worker") or body.get("pool_worker") or "").strip() or None,
+                        password=str(body.get("password") or "x"),
                         actor=user,
                     )
                     self._send_json(
@@ -1686,6 +1802,26 @@ def make_handler(coordinator: MonitorCoordinator) -> type[BaseHTTPRequestHandler
                     self._send_json({"error": str(exc)}, status=HTTPStatus.FORBIDDEN, no_store=True)
                 except ValueError as exc:
                     self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST, no_store=True)
+                return
+            if req_path == "/api/miners/diagnose":
+                user = self._require_operator_or_admin()
+                if user is None:
+                    return
+                target = str(body.get("target") or body.get("ip") or "").strip()
+                if not target:
+                    self._send_json({"error": "Target IP or Stratum URL required"}, status=HTTPStatus.BAD_REQUEST)
+                    return
+                raw_port = body.get("port")
+                port_val = int(raw_port) if raw_port not in (None, "") else None
+                report = coordinator.diagnose_miner(
+                    target=target,
+                    port=port_val,
+                    protocol=str(body.get("protocol") or "").strip() or None,
+                    worker=str(body.get("worker") or body.get("pool_worker") or "").strip() or None,
+                    name=str(body.get("name") or "").strip() or None,
+                    actor=user,
+                )
+                self._send_json({"ok": True, **report}, no_store=True)
                 return
             if req_path == "/api/miners/toggle":
                 user = self._require_operator_or_admin()

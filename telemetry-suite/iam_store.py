@@ -28,7 +28,54 @@ DEFAULT_DB_PATH = BASE_DIR / "iam.db"
 DEFAULT_BOOTSTRAP_PATH = BASE_DIR / "iam_bootstrap.key"
 SESSION_COOKIE_NAME = "mineriot_session"
 SESSION_TTL_SECONDS = 7 * 24 * 3600
-VALID_ROLES = ("admin", "operator", "viewer")
+VALID_ROLES = ("founder_cto", "admin", "operator", "sec_auditor", "viewer")
+ADMIN_ROLES = ("founder_cto", "admin")
+INVITABLE_ROLES = ("admin", "operator", "sec_auditor", "viewer")
+
+ROLE_METADATA: Dict[str, Dict[str, Any]] = {
+    "founder_cto": {
+        "label": "Global Admin · Founder & CTO",
+        "tier": 100,
+        "permissions": ["*"],
+    },
+    "admin": {
+        "label": "Workspace Admin",
+        "tier": 80,
+        "permissions": [
+            "iam:users:read",
+            "iam:users:write",
+            "iam:invites:write",
+            "miners:read",
+            "miners:control",
+            "billing:manage",
+            "audit:read",
+            "settings:manage",
+        ],
+    },
+    "operator": {
+        "label": "Fleet Operator",
+        "tier": 50,
+        "permissions": ["miners:read", "miners:control", "telemetry:read", "billing:self"],
+    },
+    "sec_auditor": {
+        "label": "Security Auditor",
+        "tier": 40,
+        "permissions": ["iam:users:read", "audit:read", "miners:read", "telemetry:read"],
+    },
+    "viewer": {
+        "label": "Viewer Member",
+        "tier": 10,
+        "permissions": ["telemetry:read", "billing:self"],
+    },
+}
+
+
+def has_permission(user: Optional[Dict[str, Any]], permission: str) -> bool:
+    if not user or not user.get("approved", True):
+        return False
+    role = str(user.get("role") or "viewer")
+    perms = ROLE_METADATA.get(role, ROLE_METADATA["viewer"])["permissions"]
+    return "*" in perms or permission in perms
 EMAIL_RE = re.compile(r"^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$")
 USERNAME_RE = re.compile(r"^[a-z0-9_.-]{3,32}$")
 PHONE_RE = re.compile(r"^\+?[0-9]{7,15}$")
@@ -147,10 +194,24 @@ class IamStore:
                     phone TEXT UNIQUE,
                     display_name TEXT NOT NULL,
                     password_hash TEXT NOT NULL,
-                    role TEXT NOT NULL CHECK(role IN ('admin', 'operator', 'viewer')),
+                    role TEXT NOT NULL CHECK(role IN ('founder_cto', 'admin', 'operator', 'sec_auditor', 'viewer')),
+                    title TEXT,
                     approved INTEGER NOT NULL DEFAULT 1,
                     created_at TEXT NOT NULL,
                     last_login_at TEXT
+                );
+                CREATE TABLE IF NOT EXISTS invitations (
+                    id TEXT PRIMARY KEY,
+                    token_hash TEXT NOT NULL UNIQUE,
+                    email TEXT NOT NULL,
+                    invited_role TEXT NOT NULL CHECK(invited_role IN ('admin', 'operator', 'sec_auditor', 'viewer')),
+                    title TEXT,
+                    created_by_user_id TEXT NOT NULL,
+                    created_by_email TEXT NOT NULL,
+                    expires_at INTEGER NOT NULL,
+                    accepted_at TEXT,
+                    revoked INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT NOT NULL
                 );
                 CREATE TABLE IF NOT EXISTS sessions (
                     token_hash TEXT PRIMARY KEY,
@@ -199,7 +260,12 @@ class IamStore:
             table_info = conn.execute("PRAGMA table_info(users)").fetchall()
             cols = {row["name"] for row in table_info}
             email_col = next((row for row in table_info if row["name"] == "email"), None)
-            if email_col is not None and email_col["notnull"]:
+            schema_sql_row = conn.execute(
+                "SELECT sql FROM sqlite_master WHERE type='table' AND name='users'"
+            ).fetchone()
+            schema_sql = str(schema_sql_row["sql"] or "") if schema_sql_row else ""
+            needs_role_upgrade = "founder_cto" not in schema_sql or "sec_auditor" not in schema_sql
+            if (email_col is not None and email_col["notnull"]) or needs_role_upgrade:
                 conn.execute("PRAGMA foreign_keys = OFF")
                 conn.execute("ALTER TABLE users RENAME TO users_legacy")
                 conn.executescript(
@@ -211,13 +277,18 @@ class IamStore:
                         phone TEXT UNIQUE,
                         display_name TEXT NOT NULL,
                         password_hash TEXT NOT NULL,
-                        role TEXT NOT NULL CHECK(role IN ('admin', 'operator', 'viewer')),
+                        role TEXT NOT NULL CHECK(role IN ('founder_cto', 'admin', 'operator', 'sec_auditor', 'viewer')),
+                        title TEXT,
                         approved INTEGER NOT NULL DEFAULT 1,
                         created_at TEXT NOT NULL,
                         last_login_at TEXT
                     );
-                    INSERT INTO users (id, email, display_name, password_hash, role, approved, created_at, last_login_at)
-                    SELECT id, email, display_name, password_hash, role, approved, created_at, last_login_at FROM users_legacy;
+                    INSERT INTO users (id, email, username, phone, display_name, password_hash, role, approved, created_at, last_login_at)
+                    SELECT id, email,
+                           CASE WHEN EXISTS(SELECT 1 FROM pragma_table_info('users_legacy') WHERE name='username') THEN username ELSE NULL END,
+                           CASE WHEN EXISTS(SELECT 1 FROM pragma_table_info('users_legacy') WHERE name='phone') THEN phone ELSE NULL END,
+                           display_name, password_hash, role, approved, created_at, last_login_at
+                    FROM users_legacy;
                     DROP TABLE users_legacy;
                     """
                 )
@@ -227,6 +298,8 @@ class IamStore:
                 conn.execute("ALTER TABLE users ADD COLUMN username TEXT")
             if "phone" not in cols:
                 conn.execute("ALTER TABLE users ADD COLUMN phone TEXT")
+            if "title" not in cols:
+                conn.execute("ALTER TABLE users ADD COLUMN title TEXT")
             conn.execute(
                 "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username) WHERE username IS NOT NULL"
             )
@@ -294,18 +367,32 @@ class IamStore:
 
     def has_admin(self) -> bool:
         with self._db() as conn:
-            row = conn.execute("SELECT 1 FROM users WHERE role = 'admin' LIMIT 1").fetchone()
+            row = conn.execute("SELECT 1 FROM users WHERE role IN ('founder_cto', 'admin') LIMIT 1").fetchone()
+            return row is not None
+
+    def has_founder(self) -> bool:
+        with self._db() as conn:
+            row = conn.execute("SELECT 1 FROM users WHERE role = 'founder_cto' LIMIT 1").fetchone()
             return row is not None
 
     def _public_user(self, row: sqlite3.Row) -> Dict[str, Any]:
         keys = row.keys()
+        role = str(row["role"] or "viewer")
+        meta = ROLE_METADATA.get(role, ROLE_METADATA["viewer"])
+        title = row["title"] if "title" in keys else None
+        if role == "founder_cto" and not title:
+            title = "Founder & CTO"
         return {
             "id": row["id"],
             "email": row["email"] or "",
             "username": row["username"] if "username" in keys else None,
             "phone": row["phone"] if "phone" in keys else None,
             "displayName": row["display_name"],
-            "role": row["role"],
+            "role": role,
+            "roleLabel": meta["label"],
+            "isGlobalAdmin": role == "founder_cto",
+            "title": title,
+            "permissions": list(meta["permissions"]),
             "approved": bool(row["approved"]),
             "createdAt": row["created_at"],
             "lastLoginAt": row["last_login_at"],
@@ -351,6 +438,7 @@ class IamStore:
         role: str,
         approved: bool,
         create_session: bool = True,
+        title: Optional[str] = None,
     ) -> Dict[str, Any]:
         clean_email = _normalize_email(email)
         clean_username = _normalize_username(username)
@@ -370,13 +458,14 @@ class IamStore:
             or "User"
         )
         clean_name = display_name.strip() or fallback_name
+        clean_title = title or ("Founder & CTO" if role == "founder_cto" else None)
 
         with self._db() as conn:
             try:
                 conn.execute(
                     """
-                    INSERT INTO users (id, email, username, phone, display_name, password_hash, role, approved, created_at, last_login_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    INSERT INTO users (id, email, username, phone, display_name, password_hash, role, title, approved, created_at, last_login_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         user_id,
@@ -386,6 +475,7 @@ class IamStore:
                         clean_name,
                         pw_hash,
                         role,
+                        clean_title,
                         1 if approved else 0,
                         now,
                         now if create_session else None,
@@ -406,6 +496,8 @@ class IamStore:
         setup_key: str = "",
         username: Optional[str] = None,
         phone: Optional[str] = None,
+        as_founder: bool = False,
+        title: Optional[str] = None,
     ) -> Dict[str, Any]:
         with self._lock:
             if self.has_admin():
@@ -415,15 +507,24 @@ class IamStore:
             if not expected_key or not hmac.compare_digest(setup_key.strip(), expected_key):
                 raise PermissionError("Invalid Admin Setup Key")
 
+            founder_emails = {
+                item.strip().lower()
+                for item in os.environ.get("MINERIOT_FOUNDER_EMAILS", "").split(",")
+                if item.strip()
+            }
+            norm_email = (email or "").strip().lower()
+            target_role = "founder_cto" if (as_founder or (norm_email and norm_email in founder_emails)) else "admin"
+
             created = self._insert_user(
                 email=email,
                 username=username,
                 phone=phone,
                 password=password,
                 display_name=display_name,
-                role="admin",
+                role=target_role,
                 approved=True,
                 create_session=True,
+                title=title or ("Founder & CTO" if target_role == "founder_cto" else None),
             )
 
             if self.bootstrap_path.exists():
@@ -432,8 +533,26 @@ class IamStore:
                 except OSError:
                     pass
             self.bootstrap_key_hint = None
-        self.record_audit(created["label"], "ADMIN_BOOTSTRAPPED", created["label"])
+        self.record_audit(created["label"], "ADMIN_BOOTSTRAPPED", f"{created['label']} ({target_role})")
         return {"user": created["user"], "token": created["token"]}
+
+    def claim_founder_cto(self, actor: Dict[str, Any], title: str = "Founder & CTO") -> Dict[str, Any]:
+        """Elevate the sole authenticated workspace Admin to Global Admin (Founder & CTO) if none exists yet."""
+        with self._lock:
+            if self.has_founder():
+                raise PermissionError("A Global Admin (Founder & CTO) is already assigned")
+            if actor.get("role") != "admin":
+                raise PermissionError("Only a workspace Admin can claim the initial Founder & CTO seat")
+            with self._db() as conn:
+                conn.execute(
+                    "UPDATE users SET role = 'founder_cto', title = ? WHERE id = ?",
+                    ((title or "Founder & CTO").strip()[:80], actor["id"]),
+                )
+                conn.commit()
+                updated = conn.execute("SELECT * FROM users WHERE id = ?", (actor["id"],)).fetchone()
+        pub = self._public_user(updated)
+        self.record_audit(_actor_label(updated), "FOUNDER_CTO_CLAIMED", f"{_actor_label(updated)} -> founder_cto")
+        return pub
 
     def register_user(
         self,
@@ -596,7 +715,7 @@ class IamStore:
         phone: Optional[str] = None,
         new_password: Optional[str] = None,
     ) -> Dict[str, Any]:
-        if actor["id"] == target_user_id and ((role and role != "admin") or approved is False):
+        if actor["id"] == target_user_id and ((role and role != actor["role"]) or approved is False):
             raise PermissionError("Admin cannot demote or suspend their own account")
         if role is not None and role not in VALID_ROLES:
             raise ValueError(f"Role must be one of: {', '.join(VALID_ROLES)}")
@@ -605,6 +724,10 @@ class IamStore:
             row = conn.execute("SELECT * FROM users WHERE id = ?", (target_user_id,)).fetchone()
             if row is None:
                 raise ValueError("Target user not found")
+            if row["role"] == "founder_cto" and actor.get("role") != "founder_cto":
+                raise PermissionError("Only the Global Admin (Founder & CTO) can modify founder accounts")
+            if role == "founder_cto" and actor.get("role") != "founder_cto":
+                raise PermissionError("Only the Global Admin (Founder & CTO) can assign founder_cto role")
             next_role = role or row["role"]
             next_approved = row["approved"] if approved is None else (1 if approved else 0)
             next_name = (display_name.strip() if display_name is not None else row["display_name"]) or row["display_name"]
@@ -670,13 +793,158 @@ class IamStore:
         if actor["id"] == target_user_id:
             raise PermissionError("Admin cannot delete their own account")
         with self._db() as conn:
-            row = conn.execute("SELECT id, email, username, phone FROM users WHERE id = ?", (target_user_id,)).fetchone()
+            row = conn.execute("SELECT id, email, username, phone, role FROM users WHERE id = ?", (target_user_id,)).fetchone()
             if row is None:
                 raise ValueError("User not found")
+            if row["role"] == "founder_cto":
+                raise PermissionError("Global Admin (Founder & CTO) account cannot be deleted")
             conn.execute("DELETE FROM sessions WHERE user_id = ?", (target_user_id,))
             conn.execute("DELETE FROM users WHERE id = ?", (target_user_id,))
             conn.commit()
         self.record_audit(_actor_label(actor), "ADMIN_DELETED_USER", _actor_label(row))
+
+    # --- Enterprise Invitations (RBAC-Scoped Onboarding) ---
+
+    @staticmethod
+    def _public_invite(row: sqlite3.Row) -> Dict[str, Any]:
+        now_ts = int(time.time())
+        return {
+            "id": row["id"],
+            "email": row["email"],
+            "invitedRole": row["invited_role"],
+            "roleLabel": ROLE_METADATA.get(row["invited_role"], ROLE_METADATA["viewer"])["label"],
+            "title": row["title"],
+            "createdByEmail": row["created_by_email"],
+            "expiresAt": row["expires_at"],
+            "acceptedAt": row["accepted_at"],
+            "revoked": bool(row["revoked"]),
+            "expired": row["expires_at"] < now_ts,
+            "createdAt": row["created_at"],
+        }
+
+    def create_invite(
+        self,
+        actor: Dict[str, Any],
+        email: str,
+        role: str = "viewer",
+        title: str = "",
+        expires_hours: int = 72,
+    ) -> Dict[str, Any]:
+        if actor.get("role") not in ADMIN_ROLES:
+            raise PermissionError("Only Global Admin or Workspace Admin can issue invitations")
+        clean_email = _normalize_email(email)
+        if not clean_email:
+            raise ValueError("Invitee email address is required")
+        clean_role = (role or "viewer").strip().lower()
+        if clean_role not in INVITABLE_ROLES:
+            raise ValueError(f"Invited role must be one of: {', '.join(INVITABLE_ROLES)}")
+        if clean_role == "admin" and actor.get("role") != "founder_cto":
+            raise PermissionError("Only the Global Admin (Founder & CTO) can invite Workspace Admins")
+
+        raw_token = f"mri_{secrets.token_urlsafe(24)}"
+        token_hash = _hash_token(raw_token)
+        invite_id = secrets.token_hex(10)
+        ttl = max(1, min(720, int(expires_hours))) * 3600
+        expires_at = int(time.time()) + ttl
+        now = _utc_iso()
+        clean_title = (title or "").strip()[:80] or None
+
+        with self._db() as conn:
+            conn.execute(
+                """
+                INSERT INTO invitations (
+                    id, token_hash, email, invited_role, title,
+                    created_by_user_id, created_by_email, expires_at, created_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    invite_id,
+                    token_hash,
+                    clean_email,
+                    clean_role,
+                    clean_title,
+                    actor["id"],
+                    _actor_label(actor),
+                    expires_at,
+                    now,
+                ),
+            )
+            conn.commit()
+            row = conn.execute("SELECT * FROM invitations WHERE id = ?", (invite_id,)).fetchone()
+        self.record_audit(_actor_label(actor), "INVITE_CREATED", f"{clean_email} ({clean_role})")
+        return {"invite": self._public_invite(row), "inviteToken": raw_token}
+
+    def list_invites(self) -> List[Dict[str, Any]]:
+        with self._db() as conn:
+            rows = conn.execute("SELECT * FROM invitations ORDER BY created_at DESC LIMIT 60").fetchall()
+        return [self._public_invite(r) for r in rows]
+
+    def revoke_invite(self, actor: Dict[str, Any], invite_id: str) -> None:
+        if actor.get("role") not in ADMIN_ROLES:
+            raise PermissionError("Admin access required to revoke invites")
+        with self._db() as conn:
+            row = conn.execute("SELECT id, email FROM invitations WHERE id = ?", (invite_id,)).fetchone()
+            if row is None:
+                raise ValueError("Invitation not found")
+            conn.execute("UPDATE invitations SET revoked = 1 WHERE id = ?", (invite_id,))
+            conn.commit()
+        self.record_audit(_actor_label(actor), "INVITE_REVOKED", str(row["email"]))
+
+    def accept_invite(
+        self,
+        invite_token: str,
+        email: str,
+        password: str,
+        display_name: str = "",
+        username: Optional[str] = None,
+        phone: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        clean_token = (invite_token or "").strip()
+        if not clean_token:
+            raise ValueError("Invitation code or token is required")
+        clean_email = _normalize_email(email)
+        if not clean_email:
+            raise ValueError("Valid email address matching the invitation is required")
+
+        token_hash = _hash_token(clean_token)
+        now_ts = int(time.time())
+        now_iso = _utc_iso()
+
+        with self._lock:
+            with self._db() as conn:
+                inv = conn.execute(
+                    "SELECT * FROM invitations WHERE token_hash = ?",
+                    (token_hash,),
+                ).fetchone()
+                if inv is None or bool(inv["revoked"]):
+                    raise PermissionError("Invalid or revoked invitation token")
+                if inv["accepted_at"] is not None:
+                    raise PermissionError("Invitation token has already been used")
+                if int(inv["expires_at"]) < now_ts:
+                    raise PermissionError("Invitation token has expired")
+                if str(inv["email"]).strip().lower() != clean_email:
+                    raise PermissionError("Invitation email does not match your email address")
+
+            created = self._insert_user(
+                email=clean_email,
+                username=username,
+                phone=phone,
+                password=password,
+                display_name=display_name,
+                role=str(inv["invited_role"]),
+                approved=True,
+                create_session=True,
+                title=inv["title"],
+            )
+            with self._db() as conn:
+                conn.execute(
+                    "UPDATE invitations SET accepted_at = ? WHERE id = ?",
+                    (now_iso, inv["id"]),
+                )
+                conn.commit()
+        self.record_audit(created["label"], "INVITE_ACCEPTED", f"{clean_email} -> {inv['invited_role']}")
+        return {"user": created["user"], "token": created["token"]}
 
     # --- Stripe Subscription & Durable Webhook Inbox ---
 

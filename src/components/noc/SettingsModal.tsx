@@ -16,6 +16,7 @@ import {
   type ThemeMode,
 } from '../../context/LiveTelemetryContext';
 import { useAuth } from '../../context/AuthContext';
+import { BrandLogo } from '../common/BrandLogo';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -55,20 +56,29 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
 
   const [priceAlerts, setPriceAlerts] = useState(() => localStorage.getItem('mineriot_prefPriceAlerts') !== '0');
   const [thermalAlerts, setThermalAlerts] = useState(() => localStorage.getItem('mineriot_prefThermalAlerts') !== '0');
+  const [motionEffects, setMotionEffects] = useState(() => localStorage.getItem('mineriot_prefMotionEffects') !== '0');
+  const [compactDensity, setCompactDensity] = useState(() => localStorage.getItem('mineriot_prefCompactDensity') === '1');
+  const [currency, setCurrency] = useState<'USD' | 'INR'>(() => (localStorage.getItem('mineriot_currency') === 'INR' ? 'INR' : 'USD'));
 
   if (!isOpen) return null;
 
-  const togglePref = (key: 'prefPriceAlerts' | 'prefThermalAlerts', current: boolean, setter: (v: boolean) => void) => {
+  const togglePref = (key: 'prefPriceAlerts' | 'prefThermalAlerts' | 'prefMotionEffects' | 'prefCompactDensity', current: boolean, setter: (v: boolean) => void) => {
     const next = !current;
     setter(next);
+    if (key === 'prefMotionEffects') document.body.classList.toggle('ui-calm', !next);
+    if (key === 'prefCompactDensity') document.body.classList.toggle('ui-compact', next);
     try { localStorage.setItem(`mineriot_${key}`, next ? '1' : '0'); } catch {}
   };
 
   return (
-    <div className="settings-backdrop" role="dialog" aria-modal="true" aria-label="MINERIOT Preferences">
+    <div className="settings-backdrop" role="dialog" aria-modal="true" aria-label="MINERIOT Settings">
       <div className="settings-sheet">
         <div className="settings-header">
-          <h2><Settings size={15} className="txt-accent" /> App Preferences</h2>
+          <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <BrandLogo size={24} shine />
+            <Settings size={15} className="txt-accent" />
+            <span>Settings</span>
+          </h2>
           <button type="button" className="unified-pill-btn" onClick={onClose} aria-label="Close settings">
             <X size={13} /> Close
           </button>
@@ -78,8 +88,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
         {onOpenAccount && (
           <div className="settings-section">
             <div className="settings-section-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span><ShieldCheck size={11} style={{ display: 'inline', marginRight: 4 }} /> Account, SSO &amp; Security</span>
-              <span>{iamEnabled && iamUser ? `${iamUser.displayName} (${iamUser.role.toUpperCase()})` : 'Guest Session'}</span>
+              <span><ShieldCheck size={11} style={{ display: 'inline', marginRight: 4 }} /> Account</span>
+              <span>{iamEnabled && iamUser ? `${iamUser.displayName} (${(iamUser.roleLabel || iamUser.role).toUpperCase()})` : 'Guest Session'}</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
               <span style={{ fontSize: 10.5, color: 'var(--noc-muted)' }}>
@@ -101,7 +111,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
 
         {/* Display & Appearance */}
         <div className="settings-section">
-          <div className="settings-section-title">Display &amp; Appearance</div>
+          <div className="settings-section-title">Display, Currency &amp; Appearance</div>
+          <div className="theme-row">
+            {(['USD', 'INR'] as const).map(cur => (
+              <button
+                key={cur}
+                type="button"
+                className={`swatch-chip ${currency === cur ? 'is-active' : ''}`}
+                onClick={() => {
+                  setCurrency(cur);
+                  try { localStorage.setItem('mineriot_currency', cur); } catch {}
+                }}
+              >
+                {cur === 'USD' ? 'USD ($)' : 'INR (₹)'}
+              </button>
+            ))}
+          </div>
           <div className="theme-row">
             {THEME_MODES.map(mode => (
               <button
@@ -113,6 +138,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
                 {mode.label}
               </button>
             ))}
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className={`swatch-chip ${motionEffects ? 'is-active' : ''}`}
+              onClick={() => togglePref('prefMotionEffects', motionEffects, setMotionEffects)}
+            >
+              3D &amp; Logo Animations: {motionEffects ? 'On' : 'Calm'}
+            </button>
+            <button
+              type="button"
+              className={`swatch-chip ${compactDensity ? 'is-active' : ''}`}
+              onClick={() => togglePref('prefCompactDensity', compactDensity, setCompactDensity)}
+            >
+              Layout Density: {compactDensity ? 'Compact' : 'Comfortable'}
+            </button>
           </div>
           {themeSettings.glassEnabled && (
             <label style={{ fontSize: 10, color: 'var(--noc-muted)', display: 'flex', alignItems: 'center', gap: 10 }}>

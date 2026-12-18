@@ -13,6 +13,8 @@ import {
 } from '../firebase/auth';
 import { isFirebaseConfigured } from '../firebase/config';
 import {
+  acceptIamInvite,
+  claimFounderCto as claimFounderCtoApi,
   fetchIamStatus,
   loginWithIam,
   logoutIamSession,
@@ -31,6 +33,7 @@ interface AuthContextType {
   isFirebaseConfigured: boolean;
   iamEnabled: boolean;
   hasAdmin: boolean;
+  hasFounder: boolean;
   demoEnabled: boolean;
   iamUser: IamUser | null;
   iamLoading: boolean;
@@ -43,6 +46,8 @@ interface AuthContextType {
     password: string;
     displayName: string;
     setupKey: string;
+    asFounder?: boolean;
+    title?: string;
   }) => Promise<IamUser>;
   registerUser: (payload: {
     email?: string;
@@ -51,6 +56,15 @@ interface AuthContextType {
     password: string;
     displayName: string;
   }) => Promise<IamUser>;
+  acceptInvite: (payload: {
+    inviteToken: string;
+    password: string;
+    displayName: string;
+    email?: string;
+    username?: string;
+    phone?: string;
+  }) => Promise<IamUser>;
+  claimFounderCto: (setupKey: string) => Promise<IamUser>;
   logoutIam: () => Promise<void>;
   updateIamProfile: (payload: {
     displayName?: string;
@@ -78,6 +92,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [profileLoadError, setProfileLoadError] = useState<string | null>(null);
   const [iamEnabled, setIamEnabled] = useState(false);
   const [hasAdmin, setHasAdmin] = useState(true);
+  const [hasFounder, setHasFounder] = useState(false);
   const [demoEnabled, setDemoEnabled] = useState(false);
   const [iamUser, setIamUser] = useState<IamUser | null>(null);
   const [iamLoading, setIamLoading] = useState(true);
@@ -88,6 +103,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (status) {
       setIamEnabled(true);
       setHasAdmin(status.hasAdmin);
+      setHasFounder(status.hasFounder);
       setDemoEnabled(status.demoEnabled);
       setIamUser(status.currentUser);
     } else {
@@ -205,10 +221,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     password: string;
     displayName: string;
     setupKey: string;
+    asFounder?: boolean;
+    title?: string;
   }) => {
     setAuthError(null);
     const admin = await registerFirstAdmin(payload);
     setHasAdmin(true);
+    if (admin.role === 'founder_cto') {
+      setHasFounder(true);
+    }
     setIamUser(admin);
     setIamEnabled(true);
     return admin;
@@ -226,6 +247,32 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setIamUser(created);
     setIamEnabled(true);
     return created;
+  };
+
+  const acceptInvite = async (payload: {
+    inviteToken: string;
+    password: string;
+    displayName: string;
+    email?: string;
+    username?: string;
+    phone?: string;
+  }) => {
+    setAuthError(null);
+    const joined = await acceptIamInvite(payload);
+    if (joined.role === 'founder_cto') {
+      setHasFounder(true);
+    }
+    setIamUser(joined);
+    setIamEnabled(true);
+    return joined;
+  };
+
+  const claimFounderCto = async (setupKey: string) => {
+    setAuthError(null);
+    const elevated = await claimFounderCtoApi(setupKey);
+    setHasFounder(true);
+    setIamUser(elevated);
+    return elevated;
   };
 
   const logoutIam = async () => {
@@ -257,6 +304,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         isFirebaseConfigured,
         iamEnabled,
         hasAdmin,
+        hasFounder,
         demoEnabled,
         iamUser,
         iamLoading,
@@ -264,6 +312,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         loginIam,
         registerAdmin,
         registerUser,
+        acceptInvite,
+        claimFounderCto,
         logoutIam,
         updateIamProfile,
         signInWithEmail,

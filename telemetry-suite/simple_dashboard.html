@@ -8,28 +8,30 @@
   <meta name="apple-mobile-web-app-title" content="Live Telemetry" />
   <meta name="theme-color" content="#000000" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <link rel="icon" type="image/jpeg" href="/mineriot-logo-hd.jpg?v=2.2.0" />
+  <link rel="icon" type="image/png" href="/mineriot-logo-transparent.png?v=2.3.0" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <title>MINERIOT — AMOLED Live Telemetry</title>
   <style>
     :root {
-      --bg: #0b0f17;
-      --bg-grad: radial-gradient(circle at top right, #162238 0%, #0b0f17 55%);
-      --card: #131b29;
-      --card-2: #192438;
-      --border: rgba(255, 255, 255, 0.08);
-      --text: #f3f6fc;
-      --muted: #93a1b8;
-      --green: #34d399;
-      --green-bg: rgba(52, 211, 153, 0.14);
+      --bg: #090d16;
+      --bg-grad: radial-gradient(ellipse 75% 45% at 50% -10%, rgba(56, 189, 248, 0.11), transparent 65%), #090d16;
+      --card: #111827;
+      --card-2: #172133;
+      --border: rgba(148, 163, 184, 0.15);
+      --text: #d5dde8;
+      --muted: #8b9bb0;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
       --red: #f87171;
       --red-bg: rgba(248, 113, 113, 0.14);
-      --blue: #60a5fa;
-      --blue-bg: rgba(96, 165, 250, 0.14);
+      --blue: #38bdf8;
+      --blue-bg: rgba(56, 189, 248, 0.14);
       --glass-blur: 0px;
-      --accent: #10b981;
-      --accent-hover: #059669;
-      --accent-ink: #ffffff;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --accent-rgb: 56, 189, 248;
+      --accent-ink: #020617;
+      --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 28px -14px rgba(0, 0, 0, 0.7);
     }
     body[data-theme="amoled"] {
       --bg: #000000;
@@ -37,8 +39,8 @@
       --card: #05070b;
       --card-2: #0a0e16;
       --border: rgba(148, 163, 184, 0.18);
-      --text: #f8fafc;
-      --muted: #94a3b8;
+      --text: #cfd8e3;
+      --muted: #8b9ab0;
       --green: #34d399;
       --green-bg: rgba(52, 211, 153, 0.12);
       --red: #f87171;
@@ -48,39 +50,54 @@
       --glass-blur: 0px;
       --accent: #22d3ee;
       --accent-hover: #06b6d4;
+      --accent-rgb: 34, 211, 238;
       --accent-ink: #000000;
+      --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 32px -16px rgba(0, 0, 0, 0.9);
     }
     body[data-theme="light"] {
-      --bg: #eef3f9;
-      --bg-grad: radial-gradient(circle at top right, #dbeafe 0%, #eef3f9 55%);
+      --bg: #f4f7fb;
+      --bg-grad: radial-gradient(ellipse 75% 45% at 50% -10%, rgba(2, 132, 199, 0.08), transparent 60%), #f4f7fb;
       --card: #ffffff;
-      --card-2: #f4f7fb;
-      --border: rgba(15, 23, 42, 0.1);
+      --card-2: #f8fafc;
+      --border: rgba(15, 23, 42, 0.09);
       --text: #0f172a;
       --muted: #475569;
       --green: #059669;
-      --green-bg: rgba(5, 150, 105, 0.12);
+      --green-bg: rgba(5, 150, 105, 0.1);
       --red: #dc2626;
-      --red-bg: rgba(220, 38, 38, 0.12);
-      --blue: #2563eb;
-      --blue-bg: rgba(37, 99, 235, 0.12);
+      --red-bg: rgba(220, 38, 38, 0.1);
+      --blue: #0284c7;
+      --blue-bg: rgba(2, 132, 199, 0.1);
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-rgb: 2, 132, 199;
+      --accent-ink: #ffffff;
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 26px -14px rgba(15, 23, 42, 0.13);
     }
     body[data-theme="transparent"] {
-      --bg: #0c1424;
-      --bg-grad: radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.25), transparent 45%),
-                 radial-gradient(circle at 85% 15%, rgba(52, 211, 153, 0.22), transparent 45%),
-                 linear-gradient(135deg, #0b1220 0%, #16233a 100%);
-      --card: rgba(255, 255, 255, var(--glass-alpha, 0.1));
-      --card-2: rgba(255, 255, 255, calc(var(--glass-alpha, 0.1) * 0.72));
-      --border: rgba(255, 255, 255, 0.22);
-      --text: #f8fafc;
-      --muted: #cbd5e1;
-      --glass-blur: 18px;
+      --bg: #060b16;
+      --bg-grad: radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.22), transparent 44%),
+                 radial-gradient(circle at 82% 8%, rgba(224, 139, 79, 0.12), transparent 42%),
+                 radial-gradient(circle at 50% 95%, rgba(14, 165, 233, 0.15), transparent 55%),
+                 #060b16;
+      --card: rgba(17, 25, 40, calc(0.46 + var(--glass-alpha, 0.12)));
+      --card-2: rgba(26, 37, 58, calc(0.38 + var(--glass-alpha, 0.12)));
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --accent-rgb: 56, 189, 248;
+      --accent-ink: #020617;
+      --glass-blur: 22px;
+      --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 16px 36px -16px rgba(0, 0, 0, 0.65);
     }
-    body[data-accent="emerald"] { --accent: #10b981; --accent-hover: #059669; }
-    body[data-accent="ocean"] { --accent: #3b82f6; --accent-hover: #2563eb; --blue: #38bdf8; --blue-bg: rgba(56, 189, 248, 0.16); }
-    body[data-accent="sunset"] { --accent: #f59e0b; --accent-hover: #d97706; --blue: #fbbf24; --blue-bg: rgba(251, 191, 36, 0.16); }
-    body[data-accent="violet"] { --accent: #8b5cf6; --accent-hover: #7c3aed; --blue: #c084fc; --blue-bg: rgba(192, 132, 252, 0.16); }
+    body[data-accent="emerald"] { --accent: #10b981; --accent-hover: #059669; --accent-rgb: 16, 185, 129; --accent-ink: #022c22; }
+    body[data-theme="light"][data-accent="emerald"] { --accent: #059669; --accent-hover: #047857; --accent-ink: #ffffff; }
+    body[data-accent="ocean"] { --accent: #0ea5e9; --accent-hover: #0284c7; --accent-rgb: 14, 165, 233; --blue: #38bdf8; --blue-bg: rgba(56, 189, 248, 0.14); }
+    body[data-theme="light"][data-accent="ocean"] { --accent: #0284c7; --accent-hover: #0369a1; --accent-ink: #ffffff; }
+    body[data-accent="sunset"] { --accent: #f59e0b; --accent-hover: #d97706; --accent-rgb: 245, 158, 11; --accent-ink: #1c1003; --blue: #fbbf24; --blue-bg: rgba(251, 191, 36, 0.14); }
+    body[data-accent="violet"] { --accent: #8b5cf6; --accent-hover: #7c3aed; --accent-rgb: 139, 92, 246; --accent-ink: #ffffff; --blue: #c084fc; --blue-bg: rgba(192, 132, 252, 0.14); }
     /* Signature AMOLED Titanium + Cyan/Copper highlight system */
     body[data-theme="amoled"][data-accent] {
       --accent: #22d3ee;
@@ -92,23 +109,23 @@
       --blue: #38bdf8;
       --blue-bg: rgba(34, 211, 238, 0.14);
     }
-    body[data-theme="dark"][data-accent="ocean"] { --bg-grad: radial-gradient(circle at top right, #0f294a 0%, #08101d 55%); }
-    body[data-theme="dark"][data-accent="sunset"] { --bg-grad: radial-gradient(circle at top right, #3a2010 0%, #0f0d12 55%); }
-    body[data-theme="dark"][data-accent="violet"] { --bg-grad: radial-gradient(circle at top right, #2e1646 0%, #0c0a16 55%); }
+    body[data-theme="dark"][data-accent="ocean"] { --bg-grad: radial-gradient(ellipse 75% 45% at 50% -10%, rgba(56, 189, 248, 0.12), transparent 65%), #090d16; }
+    body[data-theme="dark"][data-accent="sunset"] { --bg-grad: radial-gradient(ellipse 75% 45% at 50% -10%, rgba(245, 158, 11, 0.12), transparent 65%), #0e0c12; }
+    body[data-theme="dark"][data-accent="violet"] { --bg-grad: radial-gradient(ellipse 75% 45% at 50% -10%, rgba(139, 92, 246, 0.14), transparent 65%), #0a0914; }
     body[data-theme="transparent"][data-accent="ocean"] {
-      --bg-grad: radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.34), transparent 48%),
-                 radial-gradient(circle at 80% 15%, rgba(14, 165, 233, 0.28), transparent 45%),
-                 linear-gradient(135deg, #071226 0%, #0f2342 100%);
+      --bg-grad: radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.24), transparent 44%),
+                 radial-gradient(circle at 82% 8%, rgba(224, 139, 79, 0.12), transparent 42%),
+                 #060b16;
     }
     body[data-theme="transparent"][data-accent="sunset"] {
-      --bg-grad: radial-gradient(circle at 20% 20%, rgba(245, 158, 11, 0.32), transparent 48%),
-                 radial-gradient(circle at 80% 15%, rgba(244, 63, 94, 0.24), transparent 45%),
-                 linear-gradient(135deg, #1b110d 0%, #2d1812 100%);
+      --bg-grad: radial-gradient(circle at 18% 12%, rgba(245, 158, 11, 0.22), transparent 44%),
+                 radial-gradient(circle at 82% 8%, rgba(244, 63, 94, 0.14), transparent 42%),
+                 #120b0d;
     }
     body[data-theme="transparent"][data-accent="violet"] {
-      --bg-grad: radial-gradient(circle at 20% 20%, rgba(168, 85, 247, 0.34), transparent 48%),
-                 radial-gradient(circle at 80% 15%, rgba(236, 72, 153, 0.24), transparent 45%),
-                 linear-gradient(135deg, #120b24 0%, #241342 100%);
+      --bg-grad: radial-gradient(circle at 18% 12%, rgba(168, 85, 247, 0.24), transparent 44%),
+                 radial-gradient(circle at 82% 8%, rgba(56, 189, 248, 0.14), transparent 42%),
+                 #0d0919;
     }
 
     * {
@@ -147,19 +164,359 @@
     .topbar {
       position: sticky;
       top: max(8px, env(safe-area-inset-top));
-      z-index: 25;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 10px; padding: 9px 14px;
-      background: rgba(8, 12, 19, 0.84);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(var(--accent-rgb, 34, 211, 238), 0.22);
-      border-radius: 15px;
-      box-shadow: 0 10px 30px -16px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      z-index: 35;
+      display: flex; flex-direction: column;
+      gap: 8px; padding: 10px 14px;
+      background: color-mix(in srgb, var(--card) 88%, transparent);
+      backdrop-filter: blur(20px) saturate(150%);
+      -webkit-backdrop-filter: blur(20px) saturate(150%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-card);
+    }
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+    }
+    .topbar-right-tools {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-left: auto;
+      position: relative;
+      flex: 0 1 auto;
     }
     body[data-theme="light"] .topbar {
-      background: rgba(255, 255, 255, 0.88);
-      border-color: rgba(15, 23, 42, 0.12);
+      background: rgba(255, 255, 255, 0.92);
+      border-color: rgba(15, 23, 42, 0.09);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 26px -14px rgba(15, 23, 42, 0.14);
+    }
+    body[data-theme="light"] .widget,
+    body[data-theme="light"] .settings-card {
+      box-shadow: var(--shadow-card);
+    }
+    body[data-theme="light"] .tab-btn,
+    body[data-theme="light"] .mode-pill {
+      background: #f1f5f9;
+      border-color: rgba(15, 23, 42, 0.1);
+      color: #334155;
+    }
+    body[data-theme="light"] .tab-btn.active,
+    body[data-theme="light"] .mode-pill.active {
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      color: #ffffff;
+      border-color: #0284c7;
+      box-shadow: 0 6px 16px -6px rgba(2, 132, 199, 0.48);
+    }
+    .widget, .coin-card, .ticker-card, .billing-card, .settings-card {
+      box-shadow: var(--shadow-card);
+    }
+    body.ui-compact .widget { padding: 10px 12px; gap: 7px; }
+    body.ui-compact .coin-grid, body.ui-compact .market-strip { gap: 7px; }
+    body.ui-calm .mineriot-menu-trigger::before,
+    body.ui-calm .mineriot-trigger-img,
+    body.ui-calm .mineriot-logo-orb::before,
+    body.ui-calm .mineriot-logo-orb img,
+    body.ui-calm .hero-prism,
+    body.ui-calm .hero-orbital-ring,
+    body.ui-calm .search-mag-ring,
+    body.ui-calm .mineriot-metal-name,
+    body.ui-calm .m-workflow-path,
+    body.ui-calm .m-workflow-core,
+    body.ui-calm .hero-current-trace {
+      animation: none !important;
+    }
+
+    /* Forged Brushed Titanium / Silver Metallic MINERIOT Wordmark */
+    .mineriot-metal-name {
+      background: linear-gradient(
+        112deg,
+        #64748b 0%,
+        #cbd5e1 16%,
+        #ffffff 30%,
+        #94a3b8 46%,
+        #f8fafc 60%,
+        #64748b 78%,
+        #e2e8f0 92%,
+        #64748b 100%
+      );
+      background-size: 240% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent !important;
+      -webkit-text-fill-color: transparent;
+      text-shadow: none !important;
+      filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.2)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 10px rgba(56, 189, 248, 0.18));
+      animation: mrMetalSheen 6.5s ease-in-out infinite;
+    }
+    body[data-theme="light"] .mineriot-metal-name {
+      background: linear-gradient(
+        112deg,
+        #1e293b 0%,
+        #475569 18%,
+        #94a3b8 32%,
+        #0f172a 48%,
+        #64748b 66%,
+        #1e293b 86%,
+        #475569 100%
+      );
+      background-size: 240% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent !important;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.85)) drop-shadow(0 2px 4px rgba(15, 23, 42, 0.22));
+    }
+    @keyframes mrMetalSheen {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    /* Animated Electric-Blue Workflow Current Flowing Through M Logo */
+    .m-workflow-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+      mix-blend-mode: screen;
+      border-radius: inherit;
+    }
+    .m-workflow-path {
+      fill: none;
+      stroke: #38bdf8;
+      stroke-width: 3.1;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 28 118;
+      filter: drop-shadow(0 0 4px #38bdf8) drop-shadow(0 0 8px #0ea5e9);
+      animation: mrWorkflowCurrent 2.5s linear infinite;
+    }
+    .m-workflow-path.is-inner {
+      stroke: #7dd3fc;
+      stroke-width: 2.3;
+      stroke-dasharray: 18 96;
+      filter: drop-shadow(0 0 4px #22d3ee) drop-shadow(0 0 7px #38bdf8);
+      animation: mrWorkflowCurrent 1.95s linear infinite reverse;
+    }
+    .m-workflow-core {
+      fill: #7dd3fc;
+      filter: drop-shadow(0 0 5px #38bdf8);
+      animation: mrCoreNodePulse 1.8s ease-in-out infinite;
+    }
+    @keyframes mrWorkflowCurrent {
+      0%   { stroke-dashoffset: 146; opacity: 0.55; }
+      50%  { opacity: 1; }
+      100% { stroke-dashoffset: 0; opacity: 0.55; }
+    }
+    @keyframes mrCoreNodePulse {
+      0%, 100% { opacity: 0.45; transform: scale(0.88); transform-origin: 50% 50%; }
+      50%      { opacity: 1; transform: scale(1.25); transform-origin: 50% 50%; }
+    }
+    .hero-current-trace {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent 0%, rgba(56, 189, 248, 0.28) 46%, rgba(125, 211, 252, 0.48) 50%, rgba(34, 211, 238, 0.26) 54%, transparent 100%);
+      background-size: 200% 100%;
+      mix-blend-mode: screen;
+      opacity: 0.55;
+      animation: mrSyncSweep 4.2s linear infinite;
+    }
+
+    /* Animated Expanding Universal Search (Magnifying Glass -> Full Search Bar) */
+    .global-search-shell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      background: var(--card-2);
+      border: 1px solid rgba(var(--accent-rgb, 34, 211, 238), 0.3);
+      border-radius: 999px;
+      padding: 3px;
+      transition: border-color 0.25s ease, box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
+    }
+    .global-search-shell.is-expanded {
+      border-color: var(--accent);
+      box-shadow: 0 0 22px -6px rgba(var(--accent-rgb, 34, 211, 238), 0.55);
+      background: rgba(8, 13, 24, 0.96);
+    }
+    body[data-theme="light"] .global-search-shell.is-expanded {
+      background: #ffffff;
+    }
+    .search-mag-btn,
+    .settings-icon-btn {
+      position: relative;
+      width: 36px; height: 36px;
+      border-radius: 999px;
+      padding: 0;
+      border: 0 !important;
+      background: rgba(var(--accent-rgb, 34, 211, 238), 0.14);
+      color: var(--accent);
+      display: inline-grid;
+      place-items: center;
+      flex-shrink: 0;
+      overflow: visible !important;
+    }
+    .search-mag-ring,
+    .settings-gear-ring {
+      position: absolute;
+      inset: -2px;
+      border-radius: 999px;
+      border: 1.5px dashed rgba(var(--accent-rgb, 34, 211, 238), 0.55);
+      animation: mrSpin 7s linear infinite;
+      pointer-events: none;
+    }
+    .settings-gear-ring {
+      animation-direction: reverse;
+    }
+    .search-mag-svg,
+    .settings-gear-svg {
+      width: 17px; height: 17px;
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: mrSearchPulse 3.2s ease-in-out infinite;
+    }
+    .settings-gear-svg {
+      animation: mrSearchPulse 3.2s ease-in-out infinite, mrGearDrift 14s linear infinite;
+    }
+    .search-mag-btn:hover .search-mag-svg,
+    .global-search-shell.is-expanded .search-mag-svg {
+      transform: scale(1.12) rotate(-14deg);
+    }
+    .settings-icon-btn:hover .settings-gear-svg {
+      transform: scale(1.12) rotate(90deg);
+    }
+    @keyframes mrGearDrift {
+      from { rotate: 0deg; }
+      to { rotate: 360deg; }
+    }
+    @keyframes mrSearchPulse {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 2px rgba(var(--accent-rgb, 34, 211, 238), 0.35)); }
+      50% { transform: scale(1.08); filter: drop-shadow(0 0 8px rgba(var(--accent-rgb, 34, 211, 238), 0.75)); }
+    }
+    .global-search-expand {
+      display: flex;
+      align-items: center;
+      max-width: 0;
+      opacity: 0;
+      overflow: hidden;
+      transform: scaleX(0.85);
+      transform-origin: right center;
+      transition: max-width 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), padding 0.3s ease;
+    }
+    .global-search-shell.is-expanded .global-search-expand {
+      max-width: min(360px, 56vw);
+      width: min(360px, 56vw);
+      opacity: 1;
+      transform: scaleX(1);
+      padding: 0 4px 0 8px;
+    }
+    .global-search-expand .filter-input {
+      width: 100%;
+      border: 0 !important;
+      background: transparent !important;
+      padding: 5px 4px;
+      font-size: 12.5px;
+      outline: none !important;
+    }
+    .search-clear-btn {
+      width: 24px; height: 24px; border-radius: 999px; padding: 0;
+      border: 0 !important; background: transparent; color: var(--muted);
+      font-size: 11px; flex-shrink: 0;
+    }
+    .global-search-results {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: min(410px, 90vw);
+      max-height: 62vh;
+      overflow-y: auto;
+      background: var(--card);
+      border: 1px solid rgba(var(--accent-rgb, 34, 211, 238), 0.38);
+      border-radius: 15px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.78);
+      padding: 8px;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 80;
+      animation: mrModalPop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .global-search-results.open { display: flex; }
+    .search-result-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: transparent;
+      border: 1px solid transparent;
+      text-align: left;
+    }
+    .search-result-item:hover {
+      background: rgba(var(--accent-rgb, 34, 211, 238), 0.12);
+      border-color: rgba(var(--accent-rgb, 34, 211, 238), 0.32);
+    }
+    .topbar-tools-placeholder {}
+    .mineriot-logo-orb {
+      position: relative;
+      display: inline-grid;
+      place-items: center;
+      width: 42px; height: 42px;
+      border-radius: 13px;
+      padding: 3px;
+      background: transparent;
+      flex-shrink: 0;
+      overflow: visible;
+      border: 1px solid rgba(var(--accent-rgb, 34, 211, 238), 0.36);
+      box-shadow: 0 0 14px -4px rgba(var(--accent-rgb, 34, 211, 238), 0.24);
+    }
+    .mineriot-logo-orb.is-sm { width: 30px; height: 30px; border-radius: 9px; padding: 2px; }
+    .mineriot-logo-orb.is-loader { width: 72px; height: 72px; border-radius: 18px; padding: 5px; }
+    .mineriot-logo-orb::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      padding: 2px;
+      background: conic-gradient(from 0deg, var(--accent), transparent 36%, #e08b4f 68%, transparent 88%, var(--accent));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      animation: mrSpin 5.5s linear infinite;
+      opacity: 0.78;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .mineriot-logo-orb img {
+      position: relative; z-index: 1;
+      width: 100%; height: 100%; border-radius: 9px; object-fit: contain;
+      background: transparent;
+      animation: mrLogoFloat3D 4.8s ease-in-out infinite;
+    }
+    .page-loader-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 110;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: color-mix(in srgb, var(--bg, #000000) 76%, transparent);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      pointer-events: none;
+    }
+    .page-loader-overlay.open {
+      display: flex;
+      animation: mrModalPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .brand-logo-img {
@@ -393,7 +750,7 @@
     /* Modals (Settings + Add URL) */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); display: none;
-      align-items: center; justify-content: center; padding: 14px; z-index: 30;
+      align-items: center; justify-content: center; padding: 14px; z-index: 95;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
@@ -452,20 +809,159 @@
     .billing-msg.is-err { background: var(--red-bg); color: var(--red); border: 1px solid rgba(248,113,113,0.4); }
     .billing-msg.is-ok { background: var(--green-bg); color: var(--green); border: 1px solid rgba(52,211,153,0.4); }
 
-    /* Hero Banner Responsive Frame */
-    .hero-banner-wrap {
-      padding: 6px;
-      background: #000000;
-      border-color: rgba(34, 211, 238, 0.28);
-      overflow: hidden;
+    /* Theme-Reactive 3D Illustrative Scene & Unified Transparent Animated MINERIOT Logo */
+    .mineriot-menu-trigger {
+      position: relative;
+      width: 42px; height: 42px; border-radius: 13px; padding: 3px;
+      display: inline-grid; place-items: center;
+      background: transparent !important;
+      border: 1px solid rgba(var(--accent-rgb, 34, 211, 238), 0.36);
+      box-shadow: 0 0 14px -4px rgba(var(--accent-rgb, 34, 211, 238), 0.24);
+      perspective: 260px;
+      overflow: visible !important;
     }
-    .hero-banner-img {
+    .mineriot-menu-trigger::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      padding: 2px;
+      background: conic-gradient(from 0deg, var(--accent), transparent 36%, #e08b4f 68%, transparent 88%, var(--accent));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      z-index: 2;
+      opacity: 0.78;
+      pointer-events: none;
+      animation: mrSpin 5.5s linear infinite;
+    }
+    .mineriot-trigger-img {
+      position: relative; z-index: 1;
+      width: 100%; height: 100%; border-radius: 9px; object-fit: contain;
+      background: transparent;
+      animation: mrLogoFloat3D 4.8s ease-in-out infinite;
+    }
+    @keyframes mrLogoFloat3D {
+      0%, 100% { transform: rotateY(-8deg) rotateX(4deg) scale(1); }
+      50% { transform: rotateY(8deg) rotateX(-4deg) scale(1.05); }
+    }
+
+    /* Senior Theme-Adaptive Vector PCB Hero Emblem (Zero Smudges on Light/Dark/Glass/AMOLED) */
+    .hero-banner-wrap {
+      position: relative;
+      padding: 0;
+      background: var(--card);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      perspective: 1000px;
+      --tiltX: 0deg;
+      --tiltY: 0deg;
+    }
+    .hero-3d-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: clamp(128px, 16vw, 186px);
+      padding: 18px 24px;
+      background:
+        radial-gradient(ellipse 68% 90% at 50% 50%, rgba(var(--accent-rgb, 34, 211, 238), 0.09), transparent 72%);
+      border-radius: 14px;
+      overflow: hidden;
+      transform-style: preserve-3d;
+      transform: rotateX(var(--tiltX)) rotateY(var(--tiltY));
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .hero-pcb-bg {
+      position: absolute;
+      inset: 0;
       width: 100%;
-      height: clamp(82px, 14vw, 152px);
-      object-fit: cover;
-      object-position: center;
-      border-radius: 11px;
-      display: block;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0.78;
+    }
+    .hero-pcb-trace {
+      fill: none;
+      stroke: rgba(var(--accent-rgb, 34, 211, 238), 0.36);
+      stroke-width: 1.4;
+      stroke-linecap: round;
+    }
+    .hero-pcb-trace.is-copper {
+      stroke: rgba(224, 139, 79, 0.42);
+    }
+    .hero-pcb-pulse {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-dasharray: 28 180;
+      animation: mrWorkflowCurrent 3.6s linear infinite;
+    }
+    .hero-pcb-pulse.is-copper {
+      stroke: #e08b4f;
+      animation: mrWorkflowCurrent 4.4s linear infinite reverse;
+    }
+    .hero-pcb-node {
+      fill: var(--accent);
+      opacity: 0.72;
+    }
+    .hero-pcb-node.is-copper {
+      fill: #e08b4f;
+    }
+    .hero-brand-lockup {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(14px, 2.4vw, 24px);
+      transform: translateZ(14px);
+    }
+    .hero-emblem-3d {
+      position: relative;
+      width: clamp(64px, 8.5vw, 94px);
+      height: clamp(64px, 8.5vw, 94px);
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      background: transparent;
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.35));
+    }
+    body[data-theme="light"] .hero-emblem-3d {
+      filter: drop-shadow(0 8px 16px rgba(15, 23, 42, 0.16));
+    }
+    .hero-emblem-3d img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: transparent;
+      animation: mrLogoFloat3D 4.8s ease-in-out infinite;
+    }
+    .hero-wordmark-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+    }
+    .hero-wordmark-title {
+      margin: 0;
+      font-size: clamp(32px, 5vw, 50px);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: 0.16em;
+    }
+    .brand-heading-title {
+      margin: 0;
+      font-size: clamp(22px, 2.6vw, 28px);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: 0.08em;
+    }
+    @media (max-width: 600px) {
+      .hero-3d-stage { padding: 14px 12px; min-height: 112px; }
+      .hero-brand-lockup { gap: 12px; }
+      .hero-wordmark-title { font-size: clamp(28px, 7.5vw, 40px); }
+      .brand-heading-title { font-size: 22px; }
     }
 
     /* Platform-Independent Floating Bottom Dock (Android / iOS / Touch Phones) */
@@ -479,10 +975,13 @@
       body {
         padding-bottom: calc(82px + env(safe-area-inset-bottom));
       }
-      .topbar { padding: 8px 11px; gap: 8px; }
+      .topbar { padding: 8px 11px; gap: 6px; }
       #viewTabs { display: none; }
-      .controls { flex: 1 1 100%; justify-content: space-between; }
-      .filter-input { flex: 1 1 auto; max-width: none; min-height: 40px; font-size: 13px; }
+      .global-search-shell.is-expanded .global-search-expand {
+        max-width: min(210px, 46vw);
+        width: min(210px, 46vw);
+      }
+      .settings-icon-btn { width: 36px; height: 36px; }
       .icon-btn { min-width: 42px; min-height: 42px; font-size: 15px; }
       .billing-grid { grid-template-columns: 1fr; }
       .tab-btn, button.primary, .billing-card button { min-height: 44px; }
@@ -497,15 +996,16 @@
         z-index: 40;
         padding: 6px;
         border-radius: 18px;
-        background: rgba(6, 10, 16, 0.9);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        border: 1px solid rgba(var(--accent-rgb, 34, 211, 238), 0.3);
-        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.78);
+        background: color-mix(in srgb, var(--card) 92%, transparent);
+        backdrop-filter: blur(22px) saturate(160%);
+        -webkit-backdrop-filter: blur(22px) saturate(160%);
+        border: 1px solid var(--border);
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
       }
       body[data-theme="light"] .mobile-dock {
-        background: rgba(255, 255, 255, 0.92);
-        border-color: rgba(15, 23, 42, 0.14);
+        background: rgba(255, 255, 255, 0.94);
+        border-color: rgba(15, 23, 42, 0.1);
+        box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.18);
       }
       .dock-btn {
         display: flex;
@@ -620,10 +1120,24 @@
     .account-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
     .sso-btn {
       width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;
-      padding: 11px 14px; border-radius: 11px; font-size: 13px; font-weight: 700;
-      background: #ffffff; color: #0f172a; border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 11px 14px; border-radius: 12px; font-size: 13px; font-weight: 700;
+      background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 12%, var(--card-2)), var(--card-2));
+      color: var(--text);
+      border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--border));
+      box-shadow: var(--shadow-card);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
     }
-    body[data-theme="light"] .sso-btn { border-color: rgba(15, 23, 42, 0.16); background: #f8fafc; }
+    .sso-btn:hover {
+      border-color: var(--accent);
+      background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 20%, var(--card-2)), var(--card));
+      box-shadow: 0 8px 22px -10px rgba(var(--accent-rgb, 34, 211, 238), 0.55);
+    }
+    .google-sso-shell {
+      display: flex; align-items: center; justify-content: center; min-height: 44px;
+      padding: 4px; border-radius: 12px;
+      background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 10%, var(--card-2)), var(--card-2));
+      border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+    }
     .auth-mode-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
     .form-stack { display: flex; flex-direction: column; gap: 9px; }
     .form-stack input, .form-stack select { width: 100%; padding: 9px 11px; }
@@ -632,6 +1146,17 @@
       font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
       background: rgba(var(--accent-rgb, 34, 211, 238), 0.14); color: var(--accent);
       border: 1px solid rgba(var(--accent-rgb, 34, 211, 238), 0.35);
+    }
+
+    .role-badge.is-founder {
+      background: linear-gradient(135deg, rgba(224, 139, 79, 0.24), rgba(34, 211, 238, 0.22));
+      border-color: #e08b4f;
+      color: #fde68a;
+    }
+    .perm-chip {
+      display: inline-flex; padding: 2px 7px; border-radius: 6px;
+      font-family: ui-monospace, monospace; font-size: 10px;
+      background: var(--card); border: 1px solid var(--border); color: var(--muted);
     }
 
     /* Commercial Settings Cards (NiceHash / PayPal layout) */
@@ -677,9 +1202,16 @@
   <aside class="nav-drawer" id="navDrawer" aria-label="Primary navigation menu" aria-hidden="true">
     <div class="drawer-head">
       <div style="display:flex;align-items:center;gap:9px;">
-        <img src="/mineriot-logo-hd.jpg?v=2.2.0" alt="MINERIOT" class="brand-logo-img" style="width:32px;height:32px;" />
+        <span class="mineriot-logo-orb" aria-hidden="true">
+          <img src="/mineriot-logo-transparent.png?v=2.3.0" alt="MINERIOT" />
+          <svg class="m-workflow-svg" viewBox="0 0 100 100" aria-hidden="true">
+            <path class="m-workflow-path" d="M 10 84 L 10 14 L 50 54 L 90 14 L 90 84" />
+            <path class="m-workflow-path is-inner" d="M 17 76 L 17 26 L 44 50 L 56 50 L 83 26 L 83 76" />
+            <circle class="m-workflow-core" cx="50" cy="51" r="3.4" />
+          </svg>
+        </span>
         <div>
-          <strong style="font-size:13.5px;display:block;">MINERIOT</strong>
+          <strong class="mineriot-metal-name" style="font-size:13.5px;display:block;font-weight:800;letter-spacing:0.05em;">MINERIOT</strong>
           <span class="sub" id="drawerUserLabel">Guest Workspace</span>
         </div>
       </div>
@@ -692,47 +1224,105 @@
       <button type="button" class="drawer-item" data-tab="asic"><span>⚡ ASIC Profitability</span><span class="sub">Hardware</span></button>
       <button type="button" class="drawer-item" data-tab="gpu"><span>▦ GPU Benchmarks</span><span class="sub">Rigs</span></button>
       <button type="button" class="drawer-item" data-tab="billing"><span>◈ Plans &amp; Stripe Billing</span><span class="sub">Pro</span></button>
-      <button type="button" class="drawer-item" data-tab="account"><span>👤 Account &amp; SSO</span><span class="sub">Users / Admin</span></button>
+      <button type="button" class="drawer-item" data-tab="account"><span>👤 Account</span><span class="sub">Access</span></button>
     </nav>
 
-    <div class="drawer-section-label">Quick Actions</div>
+    <div class="drawer-section-label">System</div>
     <div class="drawer-nav">
-      <button type="button" class="drawer-item" id="drawerSettingsBtn"><span>⚙️ Preferences &amp; Currency</span><span class="sub">Settings</span></button>
-      <button type="button" class="drawer-item" id="drawerRefreshBtn"><span>↻ Sync Telemetry</span><span class="sub">Live</span></button>
-      <button type="button" class="drawer-item" id="drawerThemeBtn"><span>🌓 Switch Appearance</span><span class="sub">Theme</span></button>
+      <button type="button" class="drawer-item" id="drawerSettingsBtn"><span>⚙️ Settings</span></button>
     </div>
   </aside>
 
   <div class="wrap">
     <header class="topbar">
-      <div class="brand-left">
-        <button type="button" class="hamburger-btn" id="hamburgerBtn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="navDrawer">☰</button>
-        <button type="button" class="brand-home-btn" id="brandHomeBtn" aria-label="MINERIOT Home Feed">
-          <img src="/mineriot-logo-hd.jpg?v=2.2.0" alt="MINERIOT" class="brand-logo-img" />
-          <span class="dot" id="liveDot"></span>
-          <div>
-            <h1 style="font-size:14.5px;margin:0;font-weight:800;letter-spacing:0.03em;">MINERIOT</h1>
-            <div class="sub" id="statusLine">BLOCKCHAIN • DATA • AUTOMATION</div>
-          </div>
-        </button>
-      </div>
-      <div class="controls">
-        <input id="searchFilterInput" class="filter-input" type="search" placeholder="Filter coins / ASICs..." aria-label="Filter telemetry cards" />
-        <div class="tabs" id="viewTabs">
-          <button type="button" class="tab-btn active" data-tab="all">Feed</button>
-          <button type="button" class="tab-btn" data-tab="asic">ASICs</button>
-          <button type="button" class="tab-btn" data-tab="gpu">GPUs</button>
-          <button type="button" class="tab-btn" data-tab="billing">Plans</button>
-          <button type="button" class="tab-btn" data-tab="account">Account</button>
+      <div class="topbar-row">
+        <div class="brand-left">
+          <button type="button" class="mineriot-menu-trigger" id="hamburgerBtn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="navDrawer" title="Open MINERIOT menu">
+            <img src="/mineriot-logo-transparent.png?v=2.3.0" alt="MINERIOT Menu" class="mineriot-trigger-img" />
+            <svg class="m-workflow-svg" viewBox="0 0 100 100" aria-hidden="true">
+              <path class="m-workflow-path" d="M 10 84 L 10 14 L 50 54 L 90 14 L 90 84" />
+              <path class="m-workflow-path is-inner" d="M 17 76 L 17 26 L 44 50 L 56 50 L 83 26 L 83 76" />
+              <circle class="m-workflow-core" cx="50" cy="51" r="3.4" />
+            </svg>
+          </button>
+          <button type="button" class="brand-home-btn" id="brandHomeBtn" aria-label="MINERIOT Home Feed">
+            <span class="dot" id="liveDot"></span>
+            <h1 class="mineriot-metal-name brand-heading-title">MINERIOT</h1>
+          </button>
         </div>
-        <button type="button" class="icon-btn" id="quickThemeBtn" title="Switch AMOLED / Dark / Light theme" aria-label="Cycle theme">🌓</button>
-        <button type="button" class="icon-btn" id="refreshBtn" title="Sync telemetry" aria-label="Sync telemetry"><span id="refreshSpinner" class="refresh-icon-spin">↻</span></button>
-        <button type="button" class="icon-btn" id="settingsBtn" title="Settings" aria-label="Open settings">⚙️</button>
+
+        <!-- Straight opposite MINERIOT logo/heading: Animated Global Search + Settings -->
+        <div class="topbar-right-tools">
+          <div class="global-search-shell" id="globalSearchShell">
+            <button type="button" class="search-mag-btn" id="searchToggleBtn" aria-label="Open global search" aria-expanded="false" title="Universal Search (/)">
+              <span class="search-mag-ring" aria-hidden="true"></span>
+              <svg class="search-mag-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <line x1="20" y1="20" x2="16.2" y2="16.2" />
+              </svg>
+            </button>
+            <div class="global-search-expand" id="globalSearchExpand">
+              <input id="searchFilterInput" class="filter-input" type="text" placeholder="Search anything across MINERIOT..." aria-label="Universal global search" autocomplete="off" />
+              <button type="button" class="search-clear-btn" id="searchClearBtn" aria-label="Clear and collapse search">✕</button>
+            </div>
+            <div class="global-search-results" id="globalSearchResults" role="listbox" aria-label="Global search results"></div>
+          </div>
+          <button type="button" class="settings-icon-btn" id="settingsBtn" title="Settings" aria-label="Settings">
+            <span class="settings-gear-ring" aria-hidden="true"></span>
+            <svg class="settings-gear-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="tabs" id="viewTabs">
+        <button type="button" class="tab-btn active" data-tab="all">Feed</button>
+        <button type="button" class="tab-btn" data-tab="asic">ASICs</button>
+        <button type="button" class="tab-btn" data-tab="gpu">GPUs</button>
+        <button type="button" class="tab-btn" data-tab="billing">Plans</button>
+        <button type="button" class="tab-btn" data-tab="account">Account</button>
       </div>
     </header>
 
-    <section class="widget hero-banner-wrap">
-      <img src="/mineriot-banner-hd.jpg?v=2.2.0" alt="MINERIOT — Blockchain · Data · Automation" class="hero-banner-img" />
+    <section class="widget hero-banner-wrap" id="hero3dWrap">
+      <div class="hero-3d-stage" id="hero3dStage">
+        <svg class="hero-pcb-bg" viewBox="0 0 1000 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <!-- Left PCB Traces -->
+          <path class="hero-pcb-trace" d="M 0 38 H 120 L 155 68 H 285" />
+          <path class="hero-pcb-pulse" d="M 0 38 H 120 L 155 68 H 285" />
+          <path class="hero-pcb-trace is-copper" d="M 0 92 H 95 L 130 118 H 265" />
+          <path class="hero-pcb-pulse is-copper" d="M 0 92 H 95 L 130 118 H 265" />
+          <path class="hero-pcb-trace" d="M 20 145 H 145 L 185 110 H 300" />
+          <circle class="hero-pcb-node" cx="120" cy="38" r="3.2" />
+          <circle class="hero-pcb-node is-copper" cx="95" cy="92" r="3.2" />
+          <circle class="hero-pcb-node" cx="145" cy="145" r="3" />
+          <!-- Right PCB Traces -->
+          <path class="hero-pcb-trace" d="M 1000 42 H 875 L 835 72 H 715" />
+          <path class="hero-pcb-pulse" d="M 1000 42 H 875 L 835 72 H 715" />
+          <path class="hero-pcb-trace is-copper" d="M 1000 96 H 895 L 855 122 H 735" />
+          <path class="hero-pcb-pulse is-copper" d="M 1000 96 H 895 L 855 122 H 735" />
+          <path class="hero-pcb-trace" d="M 980 146 H 850 L 810 112 H 705" />
+          <circle class="hero-pcb-node" cx="875" cy="42" r="3.2" />
+          <circle class="hero-pcb-node is-copper" cx="895" cy="96" r="3.2" />
+          <circle class="hero-pcb-node" cx="850" cy="146" r="3" />
+        </svg>
+
+        <div class="hero-brand-lockup">
+          <div class="hero-emblem-3d" id="heroEmblem">
+            <img src="/mineriot-logo-transparent.png?v=2.3.0" alt="MINERIOT Emblem" />
+            <svg class="m-workflow-svg" viewBox="0 0 100 100" aria-hidden="true">
+              <path class="m-workflow-path" d="M 10 84 L 10 14 L 50 54 L 90 14 L 90 84" />
+              <path class="m-workflow-path is-inner" d="M 17 76 L 17 26 L 44 50 L 56 50 L 83 26 L 83 76" />
+              <circle class="m-workflow-core" cx="50" cy="51" r="3.4" />
+            </svg>
+          </div>
+          <div class="hero-wordmark-col">
+            <h2 class="hero-wordmark-title mineriot-metal-name">MINERIOT</h2>
+          </div>
+        </div>
+      </div>
     </section>
 
     <main id="widgetsRoot" class="wrap animate-in"></main>
@@ -767,11 +1357,35 @@
     </button>
   </nav>
 
+  <!-- Page-Switch & Telemetry Animated Logo Loader (Unified Logo) -->
+  <div id="pageSwitchLoader" class="page-loader-overlay" role="status" aria-live="polite" aria-hidden="true">
+    <span class="mineriot-logo-orb is-loader" aria-hidden="true">
+      <img src="/mineriot-logo-transparent.png?v=2.3.0" alt="" />
+      <svg class="m-workflow-svg" viewBox="0 0 100 100" aria-hidden="true">
+        <path class="m-workflow-path" d="M 10 84 L 10 14 L 50 54 L 90 14 L 90 84" />
+        <path class="m-workflow-path is-inner" d="M 17 76 L 17 26 L 44 50 L 56 50 L 83 26 L 83 76" />
+        <circle class="m-workflow-core" cx="50" cy="51" r="3.4" />
+      </svg>
+    </span>
+    <strong class="mineriot-metal-name" style="font-size:13.5px;letter-spacing:0.14em;">MINERIOT</strong>
+    <span class="sub" id="pageSwitchLabel">Loading view…</span>
+  </div>
+
   <!-- Modern Commercial Settings Modal (NiceHash / PayPal Style Essentials) -->
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="modal-head">
-        <h2>⚙️ App Preferences</h2>
+        <h2 style="display:flex;align-items:center;gap:8px;">
+          <span class="mineriot-logo-orb is-sm" aria-hidden="true">
+            <img src="/mineriot-logo-transparent.png?v=2.3.0" alt="" />
+            <svg class="m-workflow-svg" viewBox="0 0 100 100" aria-hidden="true">
+              <path class="m-workflow-path" d="M 10 84 L 10 14 L 50 54 L 90 14 L 90 84" />
+              <path class="m-workflow-path is-inner" d="M 17 76 L 17 26 L 44 50 L 56 50 L 83 26 L 83 76" />
+              <circle class="m-workflow-core" cx="50" cy="51" r="3.4" />
+            </svg>
+          </span>
+          <span>Settings</span>
+        </h2>
         <button type="button" id="closeSettingsBtn" style="padding:4px 9px;font-size:12px;">✕</button>
       </div>
 
@@ -803,7 +1417,10 @@
               <button type="button" class="mode-pill" data-currency="INR">INR (₹)</button>
             </div>
           </div>
-          <div class="setting-label" style="margin-top:4px;">Theme Mode</div>
+          <div class="settings-row" style="margin-top:4px;">
+            <div class="setting-label" style="margin:0;">Theme Mode &amp; 3D Scene</div>
+            <button type="button" class="mode-pill" id="quickThemeBtn" title="Cycle theme mode">🌓 Cycle Theme</button>
+          </div>
           <div class="pill-row" id="themeButtons">
             <button type="button" class="mode-pill" data-theme="amoled">AMOLED</button>
             <button type="button" class="mode-pill" data-theme="dark">Dark</button>
@@ -823,11 +1440,26 @@
               <button type="button" class="swatch" data-accent="violet" style="background:#8b5cf6" title="Violet"></button>
             </div>
           </div>
+          <div class="settings-row" style="border-top:1px solid var(--border);padding-top:9px;">
+            <span style="font-size:12.5px;">3D Scene &amp; Logo Animations</span>
+            <button type="button" class="toggle-switch on" id="prefMotionEffects" role="switch" aria-checked="true" aria-label="Toggle 3D and logo animations"></button>
+          </div>
+          <div class="settings-row">
+            <span style="font-size:12.5px;">Compact Card Density</span>
+            <button type="button" class="toggle-switch" id="prefCompactDensity" role="switch" aria-checked="false" aria-label="Toggle compact card density"></button>
+          </div>
         </div>
 
         <div class="settings-card">
-          <div class="setting-label">Telemetry &amp; Notifications</div>
+          <div class="setting-label">Telemetry Sync &amp; Notifications</div>
           <div class="settings-row">
+            <div>
+              <strong style="font-size:12.5px;">Live Refresh</strong>
+              <div class="sub">Force immediate telemetry &amp; market poll</div>
+            </div>
+            <button type="button" class="primary" id="refreshBtn"><span id="refreshSpinner" class="refresh-icon-spin">↻</span> Sync Telemetry</button>
+          </div>
+          <div class="settings-row" style="border-top:1px solid var(--border);padding-top:9px;">
             <div>
               <strong style="font-size:12.5px;">Sync Cadence</strong>
               <div class="sub">Background live feed interval</div>
@@ -864,7 +1496,6 @@
 
   <script>
     const root = document.getElementById("widgetsRoot");
-    const statusLine = document.getElementById("statusLine");
     const updatedAtEl = document.getElementById("updatedAt");
     const lanInfoEl = document.getElementById("lanInfo");
     const intervalSelect = document.getElementById("intervalSelect");
@@ -892,9 +1523,21 @@
     let authMode = "login";
     let authMsg = null;
     let adminOverview = null;
+    let lastCreatedInviteToken = "";
     let displayCurrency = localStorage.getItem("mineriot_currency") || "USD";
+    let asicAddProtocol = "cgminer";
+    let asicTargetDraft = "";
+    let asicLabelDraft = "";
+    let asicModelDraft = "Bitmain Antminer Z15 Pro";
+    let asicWorkerDraft = "";
+    let asicFeedback = null;
+    let asicDiagReport = null;
     let scrollSpyObserver = null;
     let isProgrammaticScroll = false;
+    if (new URLSearchParams(location.search).get("invite")) {
+      activeTab = "account";
+      authMode = "invite";
+    }
 
     function esc(str) {
       return String(str ?? "")
@@ -1230,7 +1873,6 @@
       if (refreshSpinner) refreshSpinner.classList.toggle("is-spinning", Boolean(active));
       if (liveDot) liveDot.classList.toggle("is-syncing", Boolean(active));
       if (refreshBtn) refreshBtn.disabled = Boolean(active);
-      statusLine.textContent = "BLOCKCHAIN · DATA · AUTOMATION";
     }
 
     function renderAccountSection(compactCard = false) {
@@ -1245,14 +1887,14 @@
           return `
             <section class="widget" data-section-tab="account">
               <div class="widget-head">
-                <h2 class="widget-title">Account &amp; Workspace Security</h2>
+                <h2 class="widget-title">Account</h2>
                 <button type="button" data-jump-tab="account" style="padding:3px 9px;font-size:11px;">Open Account →</button>
               </div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
                 <div>
                   <strong style="font-size:14px;">${esc(user.displayName)}</strong>
-                  <span class="role-badge" style="margin-left:8px;">${esc(user.role)}</span>
-                  <div class="sub" style="margin-top:3px;">${esc(user.email || user.username || user.phone || "Signed In")} · Session Active</div>
+                  <span class="role-badge ${user.role === "founder_cto" ? "is-founder" : ""}" style="margin-left:8px;">${esc(user.roleLabel || user.role)}</span>
+                  <div class="sub" style="margin-top:3px;">${esc(user.email || user.username || user.phone || "Signed In")} · RBAC Verified</div>
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                   <button type="button" class="primary" data-jump-tab="account">Manage Account</button>
@@ -1264,16 +1906,16 @@
         return `
           <section class="widget" data-section-tab="account">
             <div class="widget-head">
-              <h2 class="widget-title">Account &amp; Single Sign-On (SSO)</h2>
-              <button type="button" data-jump-tab="account" style="padding:3px 9px;font-size:11px;">Open Sign In →</button>
+              <h2 class="widget-title">Account</h2>
+              <button type="button" data-jump-tab="account" style="padding:3px 9px;font-size:11px;">Login / Sign Up →</button>
             </div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
               <div>
-                <strong style="font-size:14px;">Sign in as User or Workspace Admin</strong>
-                <div class="sub" style="margin-top:3px;">Unlock LAN ASIC control, Stripe billing sync, and role management via SSO or credentials.</div>
+                <strong style="font-size:14px;">Login, Sign Up, SSO &amp; Invitations</strong>
+                <div class="sub" style="margin-top:3px;">Access MINERIOT IAM RBAC, invite team members, and manage your workspace devices.</div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button type="button" class="primary" data-jump-tab="account">Sign In / SSO</button>
+                <button type="button" class="primary" data-jump-tab="account">Open Account</button>
               </div>
             </div>
           </section>`;
@@ -1281,76 +1923,107 @@
 
       if (!user) {
         const showBootstrap = !authStatus.hasAdmin;
+        const prefillInvite = new URLSearchParams(location.search).get("invite") || "";
         return `
           <section class="widget" data-section-tab="account">
             <div class="widget-head">
-              <h2 class="widget-title">Account Sign In &amp; Single Sign-On (User / Admin)</h2>
-              <span class="pill">${showBootstrap ? "First-Time Admin Setup Available" : "SSO & IAM Ready"}</span>
+              <h2 class="widget-title">Account</h2>
+              <span class="pill">${showBootstrap ? "Founder & CTO Setup Available" : "IAM RBAC Active"}</span>
             </div>
             ${feedbackHtml}
             <div class="account-grid">
               <div class="settings-card">
-                <div class="setting-label">Single Sign-On (SSO)</div>
-                <p class="sub" style="margin:0;">Authenticate seamlessly using verified Google Identity SSO for both workspace Users and authorized Admins.</p>
-                ${googleOn
-                  ? `<div id="googleSsoMount" style="min-height:42px;"></div>
-                     <button type="button" class="sso-btn" data-auth-action="google-sso">G &nbsp; Continue with Google SSO</button>`
-                  : `<button type="button" class="sso-btn" data-auth-action="google-sso-setup">G &nbsp; Continue with Google SSO</button>
-                     <div class="sub" style="font-size:11px;">To enable live Google OAuth tokens, set <code>GOOGLE_OAUTH_CLIENT_ID</code> in your server environment.</div>`}
-                ${authStatus.demoEnabled ? `<button type="button" data-auth-action="demo-login" style="margin-top:4px;">⚡ Quick Demo Viewer Access</button>` : ""}
-              </div>
-
-              <div class="settings-card">
                 <div class="auth-mode-tabs">
-                  <button type="button" class="tab-btn ${authMode === "login" ? "active" : ""}" data-auth-mode="login">User / Admin Sign In</button>
-                  <button type="button" class="tab-btn ${authMode === "register" ? "active" : ""}" data-auth-mode="register">Create User Account</button>
-                  ${showBootstrap ? `<button type="button" class="tab-btn ${authMode === "admin" ? "active" : ""}" data-auth-mode="admin">Admin Setup</button>` : ""}
+                  <button type="button" class="tab-btn ${authMode === "login" ? "active" : ""}" data-auth-mode="login">Login</button>
+                  <button type="button" class="tab-btn ${authMode === "register" ? "active" : ""}" data-auth-mode="register">Sign Up</button>
+                  <button type="button" class="tab-btn ${authMode === "invite" ? "active" : ""}" data-auth-mode="invite">Accept Invite</button>
+                  ${showBootstrap ? `<button type="button" class="tab-btn ${authMode === "admin" ? "active" : ""}" data-auth-mode="admin">Founder &amp; CTO Setup</button>` : ""}
                 </div>
                 <form id="iamAccountForm" class="form-stack">
                   ${authMode === "login" ? `
                     <input id="authIdent" type="text" placeholder="Email, @username, or phone" required autocomplete="username" />
                     <input id="authPass" type="password" placeholder="Password" required autocomplete="current-password" />
-                    <button type="submit" class="primary">Sign In to Workspace</button>
+                    <button type="submit" class="primary">Login to Account</button>
                   ` : authMode === "register" ? `
                     <input id="authName" type="text" placeholder="Display Name" required />
                     <input id="authEmail" type="email" placeholder="Email Address" required autocomplete="email" />
                     <input id="authPass" type="password" placeholder="Password (min 8 chars)" required minlength="8" autocomplete="new-password" />
-                    <button type="submit" class="primary">Create User Account</button>
+                    <button type="submit" class="primary">Sign Up</button>
+                  ` : authMode === "invite" ? `
+                    <input id="authInviteToken" type="text" value="${esc(prefillInvite)}" placeholder="Invite Token (mri_...)" required />
+                    <input id="authName" type="text" placeholder="Full Name" required />
+                    <input id="authEmail" type="email" placeholder="Invited Email Address" required autocomplete="email" />
+                    <input id="authPass" type="password" placeholder="Create Password (min 8 chars)" required minlength="8" autocomplete="new-password" />
+                    <button type="submit" class="primary">Accept Invite &amp; Join</button>
                   ` : `
-                    <input id="authName" type="text" placeholder="Admin Display Name" required />
-                    <input id="authEmail" type="email" placeholder="Admin Email" required />
-                    <input id="authPass" type="password" placeholder="Strong Admin Password (min 8 chars)" required minlength="8" />
-                    <input id="authSetupKey" type="text" placeholder="Server Admin Setup Key (from startup log)" required />
-                    <button type="submit" class="primary">Initialize Workspace Admin</button>
+                    <input id="authName" type="text" placeholder="Founder Name (e.g. Awanish Tripathi)" required />
+                    <input id="authEmail" type="email" placeholder="Founder & CTO Email" required />
+                    <input id="authPass" type="password" placeholder="Strong Master Password (min 8 chars)" required minlength="8" />
+                    <input id="authSetupKey" type="text" placeholder="Server Bootstrap Setup Key" required />
+                    <button type="submit" class="primary">Claim Global Admin (Founder &amp; CTO)</button>
                   `}
                 </form>
+              </div>
+
+              <div class="settings-card">
+                <div class="setting-label">Single Sign-On (SSO) &amp; Invitations</div>
+                <p class="sub" style="margin:0;">Authenticate with enterprise Google Identity SSO or accept an RBAC-scoped team invite.</p>
+                ${googleOn
+                  ? `<div id="googleSsoMount" class="google-sso-shell"></div>
+                     <button type="button" class="sso-btn" data-auth-action="google-sso">
+                       <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/></svg>
+                       <span>Continue with Google SSO</span>
+                     </button>`
+                  : `<button type="button" class="sso-btn" data-auth-action="google-sso-setup">
+                       <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/></svg>
+                       <span>Continue with Google SSO</span>
+                     </button>
+                     <div class="sub" style="font-size:11px;">Set <code>GOOGLE_OAUTH_CLIENT_ID</code> to enable live Google SSO tokens.</div>`}
+                <button type="button" data-auth-mode="invite">✉️ Have an Invite Token? Accept Invite</button>
+                ${authStatus.demoEnabled ? `<button type="button" data-auth-action="demo-login" style="margin-top:4px;">⚡ Quick Demo Viewer Access</button>` : ""}
               </div>
             </div>
           </section>`;
       }
 
+      const isAdminUser = user.role === "founder_cto" || user.role === "admin";
+      const canInviteAdmin = user.role === "founder_cto";
+      const perms = Array.isArray(user.permissions) ? user.permissions : [];
       const usersRows = adminOverview && Array.isArray(adminOverview.users)
         ? adminOverview.users.map((u) => `
           <div class="settings-row" style="padding:8px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;">
             <div>
               <strong style="font-size:12.5px;">${esc(u.displayName)}</strong>
-              <span class="role-badge" style="margin-left:6px;">${esc(u.role)}</span>
-              <div class="sub">${esc(u.email || u.username || u.phone || u.id)} · ${u.approved ? "Approved" : "Disabled"}</div>
+              <span class="role-badge ${u.role === "founder_cto" ? "is-founder" : ""}" style="margin-left:6px;">${esc(u.roleLabel || u.role)}</span>
+              <div class="sub">${esc(u.email || u.username || u.phone || u.id)} · ${u.approved ? "Approved" : "Suspended"}</div>
             </div>
-            ${u.id !== user.id ? `
+            ${u.id !== user.id && u.role !== "founder_cto" ? `
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
                 <select data-admin-role-user="${esc(u.id)}" aria-label="Change role for ${esc(u.displayName)}">
                   <option value="viewer" ${u.role === "viewer" ? "selected" : ""}>Viewer</option>
                   <option value="operator" ${u.role === "operator" ? "selected" : ""}>Operator</option>
-                  <option value="admin" ${u.role === "admin" ? "selected" : ""}>Admin</option>
+                  <option value="sec_auditor" ${u.role === "sec_auditor" ? "selected" : ""}>Security Auditor</option>
+                  <option value="admin" ${u.role === "admin" ? "selected" : ""}>Workspace Admin</option>
                 </select>
                 <button type="button" data-admin-toggle-user="${esc(u.id)}" data-approved="${u.approved ? "1" : "0"}">${u.approved ? "Disable" : "Approve"}</button>
                 <button type="button" class="del-btn" data-admin-del-user="${esc(u.id)}">Remove</button>
-              </div>` : `<span class="sub">Current Session</span>`}
+              </div>` : `<span class="sub">${u.role === "founder_cto" ? "Protected Global Founder" : "Current Session"}</span>`}
           </div>`).join("")
         : "";
 
-      const canAddMiner = user.role === "admin" || user.role === "operator";
+      const invitesRows = adminOverview && Array.isArray(adminOverview.invites)
+        ? adminOverview.invites.slice(0, 12).map((inv) => `
+          <div class="settings-row" style="padding:7px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;">
+            <div>
+              <strong style="font-size:12px;">${esc(inv.email)}</strong>
+              <span class="role-badge" style="margin-left:6px;">${esc(inv.roleLabel || inv.invitedRole)}</span>
+              <div class="sub">${inv.acceptedAt ? "Accepted" : inv.revoked ? "Revoked" : inv.expired ? "Expired" : "Pending Invite"}${inv.title ? ` · ${esc(inv.title)}` : ""}</div>
+            </div>
+            ${!inv.acceptedAt && !inv.revoked && !inv.expired ? `<button type="button" class="del-btn" data-revoke-invite="${esc(inv.id)}">Revoke</button>` : ""}
+          </div>`).join("")
+        : "";
+
+      const canAddMiner = isAdminUser || user.role === "operator";
       const minersList = ((lastState && lastState.live_miners) || []).map((m) => `
         <div class="kv-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <div>
@@ -1363,20 +2036,27 @@
       return `
         <section class="widget" data-section-tab="account">
           <div class="widget-head">
-            <h2 class="widget-title">Account &amp; Workspace Security</h2>
+            <h2 class="widget-title">Account</h2>
             <button type="button" data-auth-action="logout">Sign Out</button>
           </div>
           ${feedbackHtml}
           <div class="account-grid">
             <div class="settings-card">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
                 <div>
                   <strong style="font-size:15px;">${esc(user.displayName)}</strong>
-                  <span class="role-badge" style="margin-left:8px;">${esc(user.role)}</span>
-                  <div class="sub" style="margin-top:4px;">${esc(user.email || user.username || user.phone || "Workspace Member")}</div>
+                  <span class="role-badge ${user.role === "founder_cto" ? "is-founder" : ""}" style="margin-left:8px;">${esc(user.roleLabel || user.role)}</span>
+                  <div class="sub" style="margin-top:4px;">${esc(user.email || user.username || user.phone || "Workspace Member")}${user.title ? ` · ${esc(user.title)}` : ""}</div>
                 </div>
-                <span class="pill ok">Authenticated</span>
+                <span class="pill ok">${user.role === "founder_cto" ? "Global Admin" : "RBAC Verified"}</span>
               </div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;">
+                ${perms.map((p) => `<span class="perm-chip">${esc(p === "*" ? "WILDCARD (*)" : p)}</span>`).join("")}
+              </div>
+              ${!authStatus.hasFounder && user.role === "admin" ? `
+                <button type="button" class="primary" data-auth-action="claim-founder" style="margin-top:6px;">
+                  👑 Claim Global Admin (Founder &amp; CTO)
+                </button>` : ""}
               <form id="profileUpdateForm" class="form-stack" style="margin-top:6px;">
                 <input id="profDisplayName" type="text" value="${esc(user.displayName)}" placeholder="Display Name" required />
                 <input id="profCurrentPw" type="password" placeholder="Current password (only to change password)" />
@@ -1394,14 +2074,44 @@
                   <input id="minerTargetInput" type="text" placeholder="LAN IP or host:port (e.g. 192.168.1.42:4028)" required />
                   <input id="minerNameInput" type="text" placeholder="Friendly label (e.g. Rack Z15 Pro)" />
                   <button type="submit" class="primary">+ Connect Device</button>
-                </form>` : `<div class="sub">Viewer accounts have read-only hardware visibility. Request Operator or Admin access to add devices.</div>`}
+                </form>` : `<div class="sub">Your role has read-only hardware visibility.</div>`}
             </div>
           </div>
 
-          ${user.role === "admin" ? `
+          ${isAdminUser ? `
+            <div class="account-grid" style="margin-top:4px;">
+              <div class="settings-card">
+                <div class="setting-label">Invite Team Member (RBAC Scoped)</div>
+                <form id="inviteCreateForm" class="form-stack">
+                  <input id="invEmailInput" type="email" placeholder="Colleague email address" required />
+                  <select id="invRoleSelect" aria-label="Invite RBAC role">
+                    <option value="viewer">Viewer Member (Read-only)</option>
+                    <option value="operator">Fleet Operator (Device Control)</option>
+                    <option value="sec_auditor">Security Auditor (Logs &amp; Read-only)</option>
+                    ${canInviteAdmin ? `<option value="admin">Workspace Admin (User &amp; Billing Mgmt)</option>` : ""}
+                  </select>
+                  <input id="invTitleInput" type="text" placeholder="Job Title (optional, e.g. Lead SRE)" />
+                  <button type="submit" class="primary">✉️ Generate Invite Link</button>
+                </form>
+                ${lastCreatedInviteToken ? `
+                  <div class="billing-msg is-ok" style="margin-top:8px;word-break:break-all;">
+                    <strong>One-Time Invite Token:</strong> <code>${esc(lastCreatedInviteToken)}</code><br/>
+                    <span class="sub">Share URL: ${esc(`${location.origin}/?invite=${lastCreatedInviteToken}`)}</span>
+                  </div>` : ""}
+              </div>
+
+              <div class="settings-card">
+                <div class="settings-row">
+                  <div class="setting-label">Pending &amp; Recent Invites</div>
+                  <button type="button" data-auth-action="refresh-admin" style="padding:3px 9px;font-size:11px;">↻ Refresh</button>
+                </div>
+                ${invitesRows || `<div class="sub">No active invitations yet.</div>`}
+              </div>
+            </div>
+
             <div class="settings-card" style="margin-top:4px;">
               <div class="settings-row">
-                <div class="setting-label">Admin Directory · Users &amp; Roles</div>
+                <div class="setting-label">Enterprise IAM Directory · Users &amp; RBAC Roles</div>
                 <button type="button" data-auth-action="refresh-admin" style="padding:3px 9px;font-size:11px;">↻ Refresh Users</button>
               </div>
               ${usersRows || `<div class="sub">Loading directory...</div>`}
@@ -1460,6 +2170,145 @@
       });
     }
 
+    function renderAsicFleetSection() {
+      const user = authStatus && authStatus.currentUser;
+      const canEdit = Boolean(user && ["founder_cto", "admin", "operator"].includes(user.role));
+      const allLive = (lastState && Array.isArray(lastState.live_miners)) ? lastState.live_miners : [];
+      const q = (searchFilter || "").trim().toLowerCase();
+      const visibleMiners = q
+        ? allLive.filter((m) => `${m.name || ""} ${m.ip || ""} ${m.model || ""} ${m.protocol || ""} ${m.pool_url || ""}`.toLowerCase().includes(q))
+        : allLive;
+
+      const protoMeta = {
+        cgminer: {
+          label: "CGMiner / Direct IP",
+          placeholder: "ASIC LAN IP or host:4028 (e.g. 192.168.1.50:4028)",
+          showWorker: false,
+          presets: [],
+        },
+        nicehash: {
+          label: "NiceHash Stratum",
+          placeholder: "stratum+tcp://equihash.auto.nicehash.com:9200",
+          showWorker: true,
+          presets: [
+            { name: "Equihash (ZEC)", url: "stratum+tcp://equihash.auto.nicehash.com:9200", model: "Bitmain Antminer Z15 Pro" },
+            { name: "Scrypt (LTC/DOGE)", url: "stratum+tcp://scrypt.auto.nicehash.com:9200", model: "Bitmain Antminer L9" },
+            { name: "SHA-256 (BTC)", url: "stratum+tcp://sha256.auto.nicehash.com:9200", model: "Bitmain Antminer S21 XP" },
+            { name: "kHeavyHash (KAS)", url: "stratum+tcp://kheavyhash.auto.nicehash.com:9200", model: "Bitmain Antminer KS5 Pro" },
+          ],
+        },
+        stratum: {
+          label: "Stratum TCP / SSL",
+          placeholder: "stratum+tcp://zec.2miners.com:2020 or stratum+ssl://...",
+          showWorker: true,
+          presets: [
+            { name: "2Miners ZEC", url: "stratum+tcp://zec.2miners.com:2020", model: "Bitmain Antminer Z15 Pro" },
+            { name: "ViaBTC Scrypt", url: "stratum+tcp://ltc.viabtc.io:3333", model: "Bitmain Antminer L9" },
+          ],
+        },
+        http: {
+          label: "HTTP JSON / LuxOS",
+          placeholder: "http://192.168.1.60/summary",
+          showWorker: false,
+          presets: [],
+        },
+      }[asicAddProtocol] || { label: "CGMiner", placeholder: "192.168.1.50:4028", showWorker: false, presets: [] };
+
+      const fbHtml = asicFeedback
+        ? `<div class="billing-msg ${asicFeedback.type === "err" ? "is-err" : "is-ok"}" style="margin-bottom:8px;">${esc(asicFeedback.text)}</div>`
+        : "";
+
+      const diagHtml = asicDiagReport ? `
+        <div class="settings-card" style="margin-top:8px;border-color:${asicDiagReport.healthy ? "rgba(52,211,153,0.45)" : "rgba(248,113,113,0.45)"};">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:12.5px;">ASIC Endpoint Diagnostic Report</strong>
+            <span class="pill ${asicDiagReport.healthy ? "ok" : "err"}">${asicDiagReport.healthy ? "HEALTHY" : "CHECK REQUIRED"}</span>
+          </div>
+          <div class="sub">${esc(asicDiagReport.diagnosis || "")}</div>
+          <div class="kv-list">
+            ${(asicDiagReport.checks || []).map((c) => `
+              <div class="kv-item">
+                <div class="kv-label">${esc(c.label)} · ${c.ok ? "PASS" : "FAIL"}</div>
+                <div class="kv-val" style="font-size:11.5px;color:${c.ok ? "var(--green)" : "var(--red)"};">${esc(c.detail)}</div>
+              </div>`).join("")}
+          </div>
+          ${asicDiagReport.recommendation ? `<div class="sub" style="font-size:11px;"><b>Recommendation:</b> ${esc(asicDiagReport.recommendation)}</div>` : ""}
+        </div>` : "";
+
+      const cardsHtml = visibleMiners.length > 0 ? visibleMiners.map((m) => {
+        const isOnline = Boolean(m.online);
+        const isEnabled = m.enabled !== false;
+        const badgeCls = !isEnabled ? "warn" : (isOnline ? "ok" : "err");
+        return `
+          <div class="coin-card" data-toggle-key="live:${esc(m.id)}">
+            <div class="coin-row-top">
+              <div class="coin-name">${esc(m.name || m.ip)}</div>
+              <span class="pill ${badgeCls}">${esc(m.status || (isOnline ? "ONLINE" : "OFFLINE"))}</span>
+            </div>
+            <div class="coin-meta">${esc((m.protocol || "cgminer").toUpperCase())} · ${esc(m.ip)}:${esc(m.port)}</div>
+            <div class="coin-val">${esc(isOnline ? (m.hashrate_display || "ONLINE") : "OFFLINE")}</div>
+            <div class="sub" style="font-size:10.5px;">${esc(m.model || "Antminer / ASIC")}${m.temp_max_c != null ? ` · ${esc(m.temp_max_c)}°C` : ""}${m.power_w != null ? ` · ${esc(m.power_w)}W` : ""}</div>
+            ${m.pool_url ? `<div class="sub" style="font-size:10px;">Pool: ${esc(m.pool_url)}${m.pool_worker ? ` (${esc(m.pool_worker)})` : ""}</div>` : ""}
+            ${m.error ? `<div class="sub" style="font-size:10px;color:var(--red);">${esc(m.error)}</div>` : ""}
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+              <button type="button" data-diagnose-miner="${esc(m.id)}" data-target="${esc(m.target || `${m.ip}:${m.port}`)}" data-proto="${esc(m.protocol || "cgminer")}" data-worker="${esc(m.pool_worker || "")}" style="padding:4px 8px;font-size:11px;">Diagnose</button>
+              ${canEdit ? `<button type="button" data-toggle-miner="${esc(m.id)}" data-enabled="${isEnabled ? "1" : "0"}" style="padding:4px 8px;font-size:11px;">${isEnabled ? "Disconnect" : "Connect"}</button>` : ""}
+              ${canEdit ? `<button type="button" class="del-btn" data-del-miner="${esc(m.id)}" style="padding:4px 8px;font-size:11px;">Remove</button>` : ""}
+            </div>
+          </div>`;
+      }).join("") : `
+        <div class="settings-card">
+          <strong style="font-size:12.5px;">No Live ASIC Connections Added Yet</strong>
+          <div class="sub">Add a local Antminer/WhatsMiner via <b>Direct IP / CGMiner (:4028)</b> or link a pool via <b>NiceHash / Stratum</b> above to monitor shares, latency, temperatures, and fans live.</div>
+        </div>`;
+
+      return `
+        <section class="widget" data-section-tab="asic">
+          <div class="widget-head">
+            <h2 class="widget-title mineriot-metal-name">ASIC Fleet &amp; Protocol Onboarding (IP · Stratum / NiceHash · CGMiner)</h2>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <span class="badge">${visibleMiners.length} Configured</span>
+              ${user ? `<button type="button" data-poll-miners="1" style="padding:4px 9px;font-size:11px;">↻ Poll Active Rigs</button>` : ""}
+            </div>
+          </div>
+          ${fbHtml}
+          <div class="auth-mode-tabs">
+            <button type="button" class="tab-btn ${asicAddProtocol === "cgminer" ? "active" : ""}" data-asic-proto="cgminer">🔌 CGMiner / IP (:4028)</button>
+            <button type="button" class="tab-btn ${asicAddProtocol === "nicehash" ? "active" : ""}" data-asic-proto="nicehash">⚡ NiceHash Stratum</button>
+            <button type="button" class="tab-btn ${asicAddProtocol === "stratum" ? "active" : ""}" data-asic-proto="stratum">🌐 Stratum Pool (TCP/SSL)</button>
+            <button type="button" class="tab-btn ${asicAddProtocol === "http" ? "active" : ""}" data-asic-proto="http">🛰️ HTTP JSON</button>
+          </div>
+          ${protoMeta.presets.length ? `
+            <div class="pill-row" style="margin-bottom:4px;">
+              <span class="sub">Quick Presets:</span>
+              ${protoMeta.presets.map((p) => `<button type="button" class="mode-pill" data-nicehash-preset="${esc(p.url)}" data-preset-model="${esc(p.model)}">${esc(p.name)}</button>`).join("")}
+            </div>` : ""}
+          <form id="asicFleetAddForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;align-items:center;">
+            <input id="asicTargetInput" type="text" placeholder="${esc(protoMeta.placeholder)}" value="${esc(asicTargetDraft)}" required />
+            <input id="asicLabelInput" type="text" placeholder="Rig Name (e.g. Rack-01 Z15 Pro)" value="${esc(asicLabelDraft)}" />
+            <select id="asicModelSelect" aria-label="ASIC Model">
+              ${["Bitmain Antminer Z15 Pro", "Bitmain Antminer S21 XP", "Bitmain Antminer L9", "Bitmain Antminer KS5 Pro", "Bitmain Antminer Z15", "MicroBT WhatsMiner M60S", "Antminer / Generic ASIC"].map((mdl) =>
+                `<option value="${esc(mdl)}" ${asicModelDraft === mdl ? "selected" : ""}>${esc(mdl)}</option>`
+              ).join("")}
+            </select>
+            ${protoMeta.showWorker ? `<input id="asicWorkerInput" type="text" placeholder="Worker / NiceHash BTC Address (optional)" value="${esc(asicWorkerDraft)}" />` : ""}
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="submit" class="primary" style="flex:1;">+ Add ASIC</button>
+              <button type="button" id="asicDiagnoseBtn">Diagnose</button>
+            </div>
+          </form>
+          ${!user ? `
+            <div class="settings-row" style="background:var(--card-2);border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-top:4px;flex-wrap:wrap;">
+              <span class="sub">Sign in as Operator, Admin, or Founder &amp; CTO to save and run live socket/Stratum diagnostics.</span>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="primary" data-jump-tab="account" style="padding:5px 10px;font-size:11px;">Login / Account</button>
+              </div>
+            </div>` : ""}
+          ${diagHtml}
+          <div class="coin-grid" style="margin-top:4px;">${cardsHtml}</div>
+        </section>`;
+    }
+
     function render(state) {
       lastState = state;
       if (state.interval_seconds) {
@@ -1475,6 +2324,10 @@
 
       const hasRichMarkets = (state.sites || []).some((s) => s.parsed_markets && s.parsed_markets.coins && s.parsed_markets.coins.length);
       const chunks = [];
+
+      if (activeTab === "asic") {
+        chunks.push(renderAsicFleetSection());
+      }
 
       for (const site of state.sites || []) {
         if (site.parsed_mineriot || (site.name || "").includes("MINERIOT")) {
@@ -1539,6 +2392,14 @@
                 email: document.getElementById("authEmail").value.trim(),
                 password: document.getElementById("authPass").value,
               };
+            } else if (authMode === "invite") {
+              endpoint = "/api/auth/accept-invite";
+              payload = {
+                inviteToken: document.getElementById("authInviteToken").value.trim(),
+                displayName: document.getElementById("authName").value.trim(),
+                email: document.getElementById("authEmail").value.trim(),
+                password: document.getElementById("authPass").value,
+              };
             } else {
               endpoint = "/api/auth/register-admin";
               payload = {
@@ -1546,6 +2407,8 @@
                 email: document.getElementById("authEmail").value.trim(),
                 password: document.getElementById("authPass").value,
                 setupKey: document.getElementById("authSetupKey").value.trim(),
+                asFounder: true,
+                title: "Founder & CTO",
               };
             }
             const res = await fetch(`${API_BASE}${endpoint}`, {
@@ -1594,6 +2457,73 @@
         });
       }
 
+      const asicFleetForm = document.getElementById("asicFleetAddForm");
+      if (asicFleetForm) {
+        const tgtEl = document.getElementById("asicTargetInput");
+        const lblEl = document.getElementById("asicLabelInput");
+        const mdlEl = document.getElementById("asicModelSelect");
+        const wrkEl = document.getElementById("asicWorkerInput");
+        tgtEl?.addEventListener("input", () => { asicTargetDraft = tgtEl.value; });
+        lblEl?.addEventListener("input", () => { asicLabelDraft = lblEl.value; });
+        mdlEl?.addEventListener("change", () => { asicModelDraft = mdlEl.value; });
+        wrkEl?.addEventListener("input", () => { asicWorkerDraft = wrkEl.value; });
+
+        asicFleetForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          asicFeedback = null;
+          if (!authStatus?.currentUser) {
+            asicFeedback = { type: "err", text: "Sign in on Account first to save ASIC endpoints." };
+            if (lastState) render(lastState);
+            return;
+          }
+          try {
+            const res = await fetch(`${API_BASE}/api/miners`, {
+              method: "POST",
+              credentials: "include",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                target: (tgtEl?.value || "").trim(),
+                name: (lblEl?.value || "").trim(),
+                model: mdlEl?.value || "Bitmain Antminer Z15 Pro",
+                protocol: asicAddProtocol,
+                worker: (wrkEl?.value || "").trim() || undefined,
+              }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Unable to add ASIC rig");
+            const m = data.miner || {};
+            asicFeedback = {
+              type: m.online ? "ok" : "err",
+              text: m.online
+                ? `Connected ${m.name} via ${(m.protocol || asicAddProtocol).toUpperCase()} (${m.hashrate_display || m.status}).`
+                : `Saved ${m.name || tgtEl?.value} — currently ${m.status || "OFFLINE"} (${m.error || "no response"}).`,
+            };
+            asicTargetDraft = "";
+            asicLabelDraft = "";
+            asicWorkerDraft = "";
+            await fetchSnapshot();
+          } catch (err) {
+            asicFeedback = { type: "err", text: err.message || "Failed to connect ASIC" };
+            if (lastState) render(lastState);
+          }
+        });
+
+        document.getElementById("asicDiagnoseBtn")?.addEventListener("click", async () => {
+          const targetVal = (tgtEl?.value || "").trim();
+          if (!targetVal) {
+            asicFeedback = { type: "err", text: "Enter an IP, Stratum URL, NiceHash pool, or HTTP URL to diagnose." };
+            if (lastState) render(lastState);
+            return;
+          }
+          await runLiveAsicDiagnose({
+            target: targetVal,
+            protocol: asicAddProtocol,
+            worker: (wrkEl?.value || "").trim() || undefined,
+            name: (lblEl?.value || "").trim() || undefined,
+          });
+        });
+      }
+
       const addMinerForm = document.getElementById("quickAddMinerForm");
       if (addMinerForm) {
         addMinerForm.addEventListener("submit", async (e) => {
@@ -1620,14 +2550,42 @@
         });
       }
 
+      const invCreateForm = document.getElementById("inviteCreateForm");
+      if (invCreateForm) {
+        invCreateForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          authMsg = null;
+          try {
+            const res = await fetch(`${API_BASE}/api/admin/invites/create`, {
+              method: "POST",
+              credentials: "include",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                email: document.getElementById("invEmailInput").value.trim(),
+                role: document.getElementById("invRoleSelect").value,
+                title: document.getElementById("invTitleInput").value.trim(),
+              }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Failed to create invitation");
+            lastCreatedInviteToken = data.inviteToken || "";
+            authMsg = { type: "ok", text: `Invitation generated for ${data.invite.email} (${data.invite.roleLabel}).` };
+            await fetchAuthStatus();
+          } catch (err) {
+            authMsg = { type: "err", text: err.message || "Unable to create invite" };
+            if (lastState) render(lastState);
+          }
+        });
+      }
+
       if (authStatus.sso && authStatus.sso.googleEnabled && document.getElementById("googleSsoMount")) {
         void initGoogleSsoButton();
       }
     }
 
-    async function initGoogleSsoButton() {
+    async function initGoogleSsoButton(force = false) {
       const mount = document.getElementById("googleSsoMount");
-      if (!mount || mount.dataset.rendered === "1") return;
+      if (!mount || (mount.dataset.rendered === "1" && !force)) return;
       if (!window.google || !window.google.accounts || !window.google.accounts.id) {
         await new Promise((resolve) => {
           const s = document.createElement("script");
@@ -1639,29 +2597,34 @@
         });
       }
       if (window.google && window.google.accounts && window.google.accounts.id && authStatus.sso.googleClientId) {
-        window.google.accounts.id.initialize({
-          client_id: authStatus.sso.googleClientId,
-          callback: async (response) => {
-            try {
-              const res = await fetch(`${API_BASE}/api/auth/sso/google`, {
-                method: "POST",
-                credentials: "include",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ idToken: response.credential }),
-              });
-              const data = await res.json();
-              if (!res.ok) throw new Error(data.error || "SSO sign-in failed");
-              authMsg = { type: "ok", text: `Signed in via Google SSO (${data.user.displayName}).` };
-              await fetchAuthStatus();
-              await fetchSnapshot();
-            } catch (err) {
-              authMsg = { type: "err", text: err.message };
-              if (lastState) render(lastState);
-            }
-          },
-        });
+        if (!window.__mineriotGisInit) {
+          window.google.accounts.id.initialize({
+            client_id: authStatus.sso.googleClientId,
+            callback: async (response) => {
+              try {
+                const res = await fetch(`${API_BASE}/api/auth/sso/google`, {
+                  method: "POST",
+                  credentials: "include",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ idToken: response.credential }),
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || "SSO sign-in failed");
+                authMsg = { type: "ok", text: `Signed in via Google SSO (${data.user.displayName}).` };
+                await fetchAuthStatus();
+                await fetchSnapshot();
+              } catch (err) {
+                authMsg = { type: "err", text: err.message };
+                if (lastState) render(lastState);
+              }
+            },
+          });
+          window.__mineriotGisInit = true;
+        }
+        mount.innerHTML = "";
         mount.dataset.rendered = "1";
-        window.google.accounts.id.renderButton(mount, { theme: "filled_black", size: "large", width: 280 });
+        const gTheme = (document.body.dataset.theme || "amoled") === "light" ? "outline" : "filled_black";
+        window.google.accounts.id.renderButton(mount, { theme: gTheme, size: "large", width: 280 });
       }
     }
 
@@ -1678,7 +2641,7 @@
           if (setTitle) setTitle.textContent = u ? `${u.displayName} (${u.role.toUpperCase()})` : "Not Signed In";
           if (setSub) setSub.textContent = u ? (u.email || u.username || "Active Session") : "Connect via Google SSO or Password";
 
-          if (u && u.role === "admin") {
+          if (u && (u.role === "admin" || u.role === "founder_cto")) {
             const ovRes = await fetch(`${API_BASE}/api/admin/overview`, { credentials: "include" });
             if (ovRes.ok) adminOverview = await ovRes.json();
           } else {
@@ -1754,7 +2717,7 @@
         if (!res.ok) {
           if (res.status === 401) {
             selectDashboardTab("account");
-            throw new Error("Sign in first via Account & SSO to link your subscription.");
+            throw new Error("Sign in first via Account to link your subscription.");
           }
           throw new Error(session.error || "Checkout session creation failed");
         }
@@ -1849,9 +2812,83 @@
         </section>`;
     }
 
+    async function runLiveAsicDiagnose(payload) {
+      asicFeedback = null;
+      if (!authStatus?.currentUser) {
+        asicFeedback = { type: "err", text: "Sign in on Account to run server socket & Stratum diagnostics." };
+        if (lastState) render(lastState);
+        return;
+      }
+      try {
+        const res = await fetch(`${API_BASE}/api/miners/diagnose`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Diagnostic probe failed");
+        asicDiagReport = data;
+      } catch (err) {
+        asicFeedback = { type: "err", text: err.message || "Diagnostics error" };
+      }
+      if (lastState) render(lastState);
+    }
+
     root.addEventListener("click", async (e) => {
       const target = e.target;
       if (!(target instanceof Element)) return;
+
+      const protoBtn = target.closest("[data-asic-proto]");
+      if (protoBtn) {
+        asicAddProtocol = protoBtn.getAttribute("data-asic-proto") || "cgminer";
+        asicFeedback = null;
+        if (lastState) render(lastState);
+        return;
+      }
+
+      const presetBtn = target.closest("[data-nicehash-preset]");
+      if (presetBtn) {
+        asicTargetDraft = presetBtn.getAttribute("data-nicehash-preset") || "";
+        const pm = presetBtn.getAttribute("data-preset-model");
+        if (pm) asicModelDraft = pm;
+        asicFeedback = null;
+        if (lastState) render(lastState);
+        return;
+      }
+
+      const diagBtn = target.closest("[data-diagnose-miner]");
+      if (diagBtn) {
+        e.stopPropagation();
+        await runLiveAsicDiagnose({
+          target: diagBtn.getAttribute("data-target"),
+          protocol: diagBtn.getAttribute("data-proto"),
+          worker: diagBtn.getAttribute("data-worker") || undefined,
+        });
+        return;
+      }
+
+      const toggleMinerBtn = target.closest("[data-toggle-miner]");
+      if (toggleMinerBtn) {
+        e.stopPropagation();
+        const mid = toggleMinerBtn.getAttribute("data-toggle-miner");
+        const nextEn = toggleMinerBtn.getAttribute("data-enabled") !== "1";
+        await fetch(`${API_BASE}/api/miners/toggle`, {
+          method: "POST", credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: mid, enabled: nextEn }),
+        });
+        await fetchSnapshot();
+        return;
+      }
+
+      const pollMinersBtn = target.closest("[data-poll-miners]");
+      if (pollMinersBtn) {
+        e.stopPropagation();
+        await fetch(`${API_BASE}/api/miners/poll`, { method: "POST", credentials: "include" });
+        await fetchSnapshot();
+        return;
+      }
 
       const jumpBtn = target.closest("[data-jump-tab]");
       if (jumpBtn) {
@@ -1905,6 +2942,34 @@
           await fetchAuthStatus();
           return;
         }
+        if (act === "claim-founder") {
+          const res = await fetch(`${API_BASE}/api/iam/claim-founder`, {
+            method: "POST", credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ title: "Founder & CTO" }),
+          });
+          const data = await res.json();
+          if (res.ok) {
+            authMsg = { type: "ok", text: "Elevated to Global Admin · Founder & CTO (*)." };
+            await fetchAuthStatus();
+          } else {
+            authMsg = { type: "err", text: data.error || "Unable to claim Founder & CTO" };
+            if (lastState) render(lastState);
+          }
+          return;
+        }
+      }
+
+      const revInvBtn = target.closest("[data-revoke-invite]");
+      if (revInvBtn) {
+        const iid = revInvBtn.getAttribute("data-revoke-invite");
+        await fetch(`${API_BASE}/api/admin/invites/revoke`, {
+          method: "POST", credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ inviteId: iid }),
+        });
+        await fetchAuthStatus();
+        return;
       }
 
       const toggleUserBtn = target.closest("[data-admin-toggle-user]");
@@ -2036,13 +3101,23 @@
       closeDrawer();
       settingsModal.classList.add("open");
     });
-    document.getElementById("drawerRefreshBtn").addEventListener("click", () => {
-      closeDrawer();
-      refreshBtn.click();
-    });
-    document.getElementById("drawerThemeBtn").addEventListener("click", () => {
-      document.getElementById("quickThemeBtn")?.click();
-    });
+
+    // Interactive 3D Hero Stage pointer parallax tilt
+    const hero3dWrap = document.getElementById("hero3dWrap");
+    if (hero3dWrap && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+      hero3dWrap.addEventListener("pointermove", (e) => {
+        if (e.pointerType !== "mouse") return;
+        const rect = hero3dWrap.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
+        const ny = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
+        hero3dWrap.style.setProperty("--tiltX", `${(-ny * 5).toFixed(2)}deg`);
+        hero3dWrap.style.setProperty("--tiltY", `${(nx * 6).toFixed(2)}deg`);
+      }, { passive: true });
+      hero3dWrap.addEventListener("pointerleave", () => {
+        hero3dWrap.style.setProperty("--tiltX", "0deg");
+        hero3dWrap.style.setProperty("--tiltY", "0deg");
+      });
+    }
 
     document.getElementById("settingsBtn").addEventListener("click", () => settingsModal.classList.add("open"));
     document.getElementById("closeSettingsBtn").addEventListener("click", () => settingsModal.classList.remove("open"));
@@ -2068,18 +3143,22 @@
       });
     });
 
-    ["prefPriceAlerts", "prefThermalAlerts"].forEach((id) => {
+    ["prefPriceAlerts", "prefThermalAlerts", "prefMotionEffects", "prefCompactDensity"].forEach((id) => {
       const btn = document.getElementById(id);
       if (!btn) return;
+      const defaultOn = id !== "prefCompactDensity";
       const saved = localStorage.getItem(`mineriot_${id}`);
-      if (saved === "0") {
-        btn.classList.remove("on");
-        btn.setAttribute("aria-checked", "false");
-      }
+      const isOn = saved === null ? defaultOn : saved !== "0";
+      btn.classList.toggle("on", isOn);
+      btn.setAttribute("aria-checked", isOn ? "true" : "false");
+      if (id === "prefMotionEffects") document.body.classList.toggle("ui-calm", !isOn);
+      if (id === "prefCompactDensity") document.body.classList.toggle("ui-compact", isOn);
       btn.addEventListener("click", () => {
         const next = !btn.classList.contains("on");
         btn.classList.toggle("on", next);
         btn.setAttribute("aria-checked", next ? "true" : "false");
+        if (id === "prefMotionEffects") document.body.classList.toggle("ui-calm", !next);
+        if (id === "prefCompactDensity") document.body.classList.toggle("ui-compact", next);
         try { localStorage.setItem(`mineriot_${id}`, next ? "1" : "0"); } catch {}
       });
     });
@@ -2088,6 +3167,7 @@
       if (e.key === "Escape") {
         closeDrawer();
         settingsModal.classList.remove("open");
+        setSearchExpanded(false);
       }
     });
 
@@ -2139,6 +3219,9 @@
         localStorage.setItem("widget_glass_alpha", String(pct));
         localStorage.setItem("widget_accent", acc);
       } catch (e) {}
+      if (authStatus && authStatus.sso && authStatus.sso.googleEnabled && document.getElementById("googleSsoMount")) {
+        void initGoogleSsoButton(true);
+      }
     }
 
     document.querySelectorAll("#themeButtons .mode-pill").forEach((btn) => {
@@ -2154,12 +3237,177 @@
       localStorage.getItem("widget_accent") || "ocean"
     );
 
-    document.getElementById("searchFilterInput")?.addEventListener("input", (e) => {
+    // Universal Animated Search Bar & Global Results Index
+    const searchShell = document.getElementById("globalSearchShell");
+    const searchToggleBtn = document.getElementById("searchToggleBtn");
+    const searchInputEl = document.getElementById("searchFilterInput");
+    const searchClearBtn = document.getElementById("searchClearBtn");
+    const searchResultsEl = document.getElementById("globalSearchResults");
+
+    function setSearchExpanded(open) {
+      if (!searchShell || !searchToggleBtn) return;
+      searchShell.classList.toggle("is-expanded", Boolean(open));
+      searchToggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open && searchInputEl) {
+        window.setTimeout(() => searchInputEl.focus(), 80);
+        renderUniversalSearch(searchInputEl.value || "");
+      } else if (searchResultsEl) {
+        searchResultsEl.classList.remove("open");
+      }
+    }
+
+    function buildUniversalSearchIndex() {
+      const items = [
+        { cat: "View", title: "Live Feed & Markets", meta: "Real-time stream", kind: "tab", tab: "all" },
+        { cat: "View", title: "ASICs · Connect IP / Stratum / NiceHash / CGMiner", meta: "Manage & diagnose live ASIC rigs", kind: "tab", tab: "asic" },
+        { cat: "View", title: "GPU Benchmarks", meta: "GPU rigs", kind: "tab", tab: "gpu" },
+        { cat: "View", title: "Plans & Stripe Billing", meta: "Subscriptions", kind: "tab", tab: "billing" },
+        { cat: "Account", title: "Account · Login", meta: "Credentials & Session", kind: "auth", mode: "login" },
+        { cat: "Account", title: "Account · Sign Up", meta: "Create workspace user", kind: "auth", mode: "register" },
+        { cat: "Account", title: "Account · Accept Invite", meta: "Redeem RBAC invite token", kind: "auth", mode: "invite" },
+        { cat: "Account", title: "Account · Founder & CTO Setup", meta: "Global Admin (*)", kind: "auth", mode: "admin-setup" },
+        { cat: "Account", title: "Google SSO", meta: "Single Sign-On", kind: "auth", mode: "login" },
+        { cat: "Settings", title: "Settings · AMOLED Theme", meta: "Black & cyan/copper 3D", kind: "theme", theme: "amoled" },
+        { cat: "Settings", title: "Settings · Light Theme", meta: "Daylight high-contrast", kind: "theme", theme: "light" },
+        { cat: "Settings", title: "Settings · Dark Theme", meta: "Deep slate blue", kind: "theme", theme: "dark" },
+        { cat: "Settings", title: "Settings · Glass Theme", meta: "Frosted translucent", kind: "theme", theme: "transparent" },
+        { cat: "Settings", title: "Settings · Open Full Preferences", meta: "Theme, currency, sync, alerts", kind: "settings" },
+        { cat: "Settings", title: "Sync Telemetry Now", meta: "Force live hardware poll", kind: "refresh" },
+      ];
+      if (lastState && Array.isArray(lastState.sites)) {
+        for (const site of lastState.sites) {
+          if (site.parsed_markets && Array.isArray(site.parsed_markets.coins)) {
+            for (const c of site.parsed_markets.coins) {
+              items.push({ cat: "Coin", title: `${c.symbol} · ${c.name}`, meta: `${c.price || ""} ${c.change || ""}`, kind: "card", tab: "all", q: c.symbol });
+            }
+          }
+          if (site.parsed_asics && Array.isArray(site.parsed_asics.asics)) {
+            for (const a of site.parsed_asics.asics) {
+              items.push({ cat: "ASIC", title: a.model, meta: `${a.hashrate || ""} · ${a.profit || a.revenue || ""}`, kind: "card", tab: "asic", q: a.model });
+            }
+          }
+          if (site.parsed_gpus && Array.isArray(site.parsed_gpus.gpus)) {
+            for (const g of site.parsed_gpus.gpus) {
+              items.push({ cat: "GPU", title: g.model, meta: `${g.hashrate || ""} · ${g.profit || g.revenue || ""}`, kind: "card", tab: "gpu", q: g.model });
+            }
+          }
+        }
+      }
+      if (lastState && Array.isArray(lastState.live_miners)) {
+        for (const m of lastState.live_miners) {
+          items.push({ cat: "LAN Rig", title: m.name || m.ip, meta: `${m.ip} · ${m.status || ""}`, kind: "tab", tab: "account" });
+        }
+      }
+      if (stripeConfig && Array.isArray(stripeConfig.plans)) {
+        for (const p of stripeConfig.plans) {
+          items.push({ cat: "Plan", title: p.name, meta: p.priceLabel || "Stripe Plan", kind: "tab", tab: "billing" });
+        }
+      }
+      return items;
+    }
+
+    function renderUniversalSearch(query) {
+      if (!searchResultsEl) return;
+      const q = String(query || "").trim().toLowerCase();
+      const index = buildUniversalSearchIndex();
+      const matches = (q
+        ? index.filter((it) => `${it.cat} ${it.title} ${it.meta}`.toLowerCase().includes(q))
+        : index.slice(0, 8)).slice(0, 12);
+      if (matches.length === 0) {
+        searchResultsEl.innerHTML = `<div class="sub" style="padding:10px;text-align:center;">No global matches for "${esc(query)}".</div>`;
+      } else {
+        searchResultsEl.innerHTML = matches.map((it, idx) => `
+          <button type="button" class="search-result-item" data-search-idx="${idx}">
+            <div>
+              <strong style="font-size:12.5px;display:block;">${esc(it.title)}</strong>
+              <span class="sub">${esc(it.meta)}</span>
+            </div>
+            <span class="role-badge">${esc(it.cat)}</span>
+          </button>`).join("");
+        searchResultsEl._items = matches;
+      }
+      searchResultsEl.classList.add("open");
+    }
+
+    searchToggleBtn?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const isOpen = searchShell.classList.contains("is-expanded");
+      setSearchExpanded(!isOpen);
+    });
+    searchClearBtn?.addEventListener("click", () => {
+      if (searchInputEl) searchInputEl.value = "";
+      searchFilter = "";
+      if (lastState) render(lastState);
+      setSearchExpanded(false);
+    });
+    searchInputEl?.addEventListener("focus", () => {
+      setSearchExpanded(true);
+    });
+    searchInputEl?.addEventListener("input", (e) => {
       searchFilter = e.target.value || "";
       if (lastState) render(lastState);
+      renderUniversalSearch(searchFilter);
+    });
+    searchResultsEl?.addEventListener("click", (e) => {
+      const btn = e.target instanceof Element ? e.target.closest("[data-search-idx]") : null;
+      if (!btn || !searchResultsEl._items) return;
+      const item = searchResultsEl._items[Number(btn.getAttribute("data-search-idx"))];
+      if (!item) return;
+      if (item.kind === "tab") {
+        searchFilter = "";
+        if (searchInputEl) searchInputEl.value = "";
+        selectDashboardTab(item.tab);
+      } else if (item.kind === "card") {
+        searchFilter = item.q || "";
+        if (searchInputEl) searchInputEl.value = searchFilter;
+        selectDashboardTab(item.tab);
+      } else if (item.kind === "auth") {
+        authMode = item.mode;
+        selectDashboardTab("account");
+      } else if (item.kind === "theme") {
+        applyTheme(item.theme, alphaSlider.value, localStorage.getItem("widget_accent") || "ocean");
+      } else if (item.kind === "settings") {
+        settingsModal.classList.add("open");
+      } else if (item.kind === "refresh") {
+        refreshBtn?.click();
+      }
+      searchResultsEl.classList.remove("open");
+    });
+    document.addEventListener("click", (e) => {
+      if (searchShell && e.target instanceof Node && !searchShell.contains(e.target)) {
+        if (!searchFilter.trim()) setSearchExpanded(false);
+        else searchResultsEl?.classList.remove("open");
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if ((e.key === "/" && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement))
+          || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) {
+        e.preventDefault();
+        setSearchExpanded(true);
+      }
     });
 
+    const pageSwitchLoader = document.getElementById("pageSwitchLoader");
+    const pageSwitchLabel = document.getElementById("pageSwitchLabel");
+    let pageLoaderTimer = null;
+
+    function showPageSwitchLoader(labelText, durationMs = 240) {
+      if (!pageSwitchLoader) return;
+      if (pageSwitchLabel) pageSwitchLabel.textContent = labelText || "Loading view…";
+      pageSwitchLoader.classList.add("open");
+      pageSwitchLoader.setAttribute("aria-hidden", "false");
+      if (pageLoaderTimer) window.clearTimeout(pageLoaderTimer);
+      pageLoaderTimer = window.setTimeout(() => {
+        pageSwitchLoader.classList.remove("open");
+        pageSwitchLoader.setAttribute("aria-hidden", "true");
+      }, durationMs);
+    }
+
     function selectDashboardTab(nextTab) {
+      const tabNames = { all: "Live Feed", asic: "ASICs & Protocols", gpu: "GPUs", billing: "Plans", account: "Account" };
+      if (nextTab !== activeTab) {
+        showPageSwitchLoader(`Loading ${tabNames[nextTab] || nextTab}…`, 240);
+      }
       activeTab = nextTab;
       closeDrawer();
       isProgrammaticScroll = true;

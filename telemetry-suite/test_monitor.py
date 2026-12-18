@@ -461,6 +461,66 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(offline["hashrate_display"], "—")
         self.assertIsNotNone(offline["error"])
 
+    def test_stratum_nicehash_cgminer_and_diagnose(self) -> None:
+        import socket
+        import miner_poller
+
+        nh = miner_poller.parse_miner_endpoint("stratum+tcp://equihash.auto.nicehash.com:9200")
+        self.assertEqual(nh["protocol"], "nicehash")
+        self.assertEqual(nh["port"], 9200)
+
+        st_ep = miner_poller.parse_miner_endpoint("stratum+tcp://zec.2miners.com:2020")
+        self.assertEqual(st_ep["protocol"], "stratum")
+        self.assertEqual(st_ep["port"], 2020)
+
+        srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        srv.bind(("127.0.0.1", 0))
+        srv.listen(4)
+        s_port = srv.getsockname()[1]
+
+        def _serve_stratum() -> None:
+            for _ in range(4):
+                try:
+                    conn, _ = srv.accept()
+                except OSError:
+                    break
+                with conn:
+                    conn.settimeout(0.6)
+                    try:
+                        req = conn.recv(2048)
+                    except OSError:
+                        continue
+                    if not req:
+                        continue
+                    conn.sendall(
+                        (json.dumps({"id": 1, "result": [[["mining.notify", "sub1"]], "beef01", 4], "error": None}) + "\n").encode("utf-8")
+                    )
+                    conn.sendall((json.dumps({"id": None, "method": "mining.set_difficulty", "params": [64.0]}) + "\n").encode("utf-8"))
+                    conn.sendall((json.dumps({"id": 2, "result": True, "error": None}) + "\n").encode("utf-8"))
+                    # Drain trailing bytes cleanly so Windows never sends RST while client reads
+                    try:
+                        conn.recv(1024)
+                    except OSError:
+                        pass
+
+        thr = threading.Thread(target=_serve_stratum, daemon=True)
+        thr.start()
+        try:
+            diag = miner_poller.diagnose_miner_target(
+                {"target": f"stratum+tcp://127.0.0.1:{s_port}", "protocol": "nicehash", "worker": "btcTest.rig1"},
+                timeout=1.5,
+                allow_loopback=True,
+            )
+        finally:
+            srv.close()
+
+        self.assertTrue(diag["healthy"])
+        self.assertTrue(all(c["ok"] for c in diag["checks"]))
+        self.assertEqual(diag["miner"]["status"], "STRATUM LIVE")
+        self.assertEqual(diag["miner"]["extranonce1"], "beef01")
+        self.assertEqual(diag["miner"]["stratum_difficulty"], 64.0)
+        self.assertTrue(diag["miner"]["stratum_authorized"])
+
     def test_coordinator_add_and_delete_miner_persists_without_fakes(self) -> None:
         import iam_store
 
@@ -896,6 +956,108 @@ class MonitorTests(unittest.TestCase):
                         self.assertEqual(st, 200)
                         self.assertEqual(sso_res["user"]["role"], "admin")
                         self.assertIn("mineriot_session=", cookie)
+            finally:
+                srv.shutdown()
+                srv.server_close()
+
+    def test_founder_cto_rbac_hierarchy_and_invite_flow(self) -> None:
+        import urllib.error
+        import urllib.request
+        import iam_store
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cfg = root / "sites.json"
+            snap = root / "snap.json"
+            cfg.write_text('{"interval_seconds": 300, "sites": []}', encoding="utf-8")
+            iam = iam_store.IamStore(root / "iam.db", root / "iam_bootstrap.key")
+            setup_key = iam.bootstrap_key_hint or ""
+            coord = dashboard_server.MonitorCoordinator(cfg, snap, port=0, miners_path=root / "miners.json", iam=iam)
+            srv = ThreadingHTTPServer(("127.0.0.1", 0), dashboard_server.make_handler(coord))
+            port = srv.server_address[1]
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+            def call(method: str, path: str, body=None, cookie=""):
+                data = json.dumps(body).encode("utf-8") if body is not None else None
+                headers = {"Content-Type": "application/json"} if body is not None else {}
+                if cookie:
+                    headers["Cookie"] = cookie
+                req = urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=data, headers=headers, method=method)
+                try:
+                    with urllib.request.urlopen(req, timeout=5) as r:
+                        c = (r.headers.get("Set-Cookie") or "").split(";", 1)[0]
+                        return r.status, json.loads(r.read().decode("utf-8")), c
+                except urllib.error.HTTPError as exc:
+                    try:
+                        return exc.code, json.loads(exc.read().decode("utf-8")), ""
+                    finally:
+                        exc.close()
+
+            try:
+                # 1. Bootstrap directly as Global Admin (Founder & CTO)
+                st, f_res, f_cookie = call("POST", "/api/auth/register-admin", {
+                    "email": "founder@mineriot.io",
+                    "password": "FounderSecret123!",
+                    "displayName": "Awanish Tripathi",
+                    "setupKey": setup_key,
+                    "asFounder": True,
+                })
+                self.assertEqual(st, 200)
+                self.assertEqual(f_res["user"]["role"], "founder_cto")
+                self.assertTrue(f_res["user"]["isGlobalAdmin"])
+                self.assertEqual(f_res["user"]["permissions"], ["*"])
+
+                # 2. Founder issues an invite for a Workspace Admin & accepts it
+                st, inv_res, _ = call("POST", "/api/admin/invites/create", {
+                    "email": "ops_admin@mineriot.io",
+                    "role": "admin",
+                    "title": "VP Infrastructure",
+                }, f_cookie)
+                self.assertEqual(st, 200)
+                invite_token = inv_res["inviteToken"]
+
+                # Mismatched email rejected
+                st, _, _ = call("POST", "/api/auth/accept-invite", {
+                    "inviteToken": invite_token,
+                    "email": "wrong@mineriot.io",
+                    "password": "AdminPassword123!",
+                })
+                self.assertEqual(st, 403)
+
+                st, acc_res, admin_cookie = call("POST", "/api/auth/accept-invite", {
+                    "inviteToken": invite_token,
+                    "email": "ops_admin@mineriot.io",
+                    "password": "AdminPassword123!",
+                    "displayName": "Ops Lead",
+                })
+                self.assertEqual(st, 200)
+                self.assertEqual(acc_res["user"]["role"], "admin")
+
+                # 3. Standard admin CANNOT demote or delete Global Admin Founder & CTO
+                st, _, _ = call("POST", "/api/admin/users/role", {
+                    "userId": f_res["user"]["id"],
+                    "role": "viewer",
+                }, admin_cookie)
+                self.assertEqual(st, 403)
+                st, _, _ = call("POST", "/api/admin/users/delete", {
+                    "userId": f_res["user"]["id"],
+                }, admin_cookie)
+                self.assertEqual(st, 403)
+
+                # 4. Revoked invite cannot be redeemed
+                st, rev_inv, _ = call("POST", "/api/admin/invites/create", {
+                    "email": "auditor@mineriot.io",
+                    "role": "sec_auditor",
+                }, admin_cookie)
+                self.assertEqual(st, 200)
+                st, _, _ = call("POST", "/api/admin/invites/revoke", {"inviteId": rev_inv["invite"]["id"]}, admin_cookie)
+                self.assertEqual(st, 200)
+                st, _, _ = call("POST", "/api/auth/accept-invite", {
+                    "inviteToken": rev_inv["inviteToken"],
+                    "email": "auditor@mineriot.io",
+                    "password": "AuditPassword123!",
+                })
+                self.assertEqual(st, 403)
             finally:
                 srv.shutdown()
                 srv.server_close()

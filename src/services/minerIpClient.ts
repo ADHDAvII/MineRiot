@@ -30,15 +30,38 @@ export interface LiveMinerDevice {
   uptime_sec: number | null;
   pool_url?: string | null;
   pool_worker?: string | null;
+  latency_ms?: number | null;
+  extranonce1?: string | null;
+  stratum_difficulty?: number | null;
   error?: string | null;
 }
+
+export type MinerProtocol = 'cgminer' | 'stratum' | 'stratum+ssl' | 'nicehash' | 'http';
 
 export interface AddMinerRequest {
   name?: string;
   target: string;
   port?: number;
-  protocol?: 'cgminer' | 'http';
+  protocol?: MinerProtocol;
   model?: string;
+  worker?: string;
+  password?: string;
+}
+
+export interface MinerDiagnosticCheck {
+  step: string;
+  label: string;
+  ok: boolean;
+  detail: string;
+}
+
+export interface MinerDiagnosticReport {
+  ok?: boolean;
+  healthy: boolean;
+  checks: MinerDiagnosticCheck[];
+  diagnosis: string;
+  recommendation?: string;
+  miner?: LiveMinerDevice | null;
 }
 
 export interface MinerApiResponse {
@@ -213,4 +236,20 @@ export async function pollMinersNow(): Promise<LiveMinerDevice[] | null> {
   } catch {
     return null;
   }
+}
+
+export async function diagnoseMinerIp(payload: {
+  target: string;
+  port?: number;
+  protocol?: MinerProtocol;
+  worker?: string;
+  name?: string;
+}): Promise<MinerDiagnosticReport> {
+  const res = await fetch('/api/miners/diagnose', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify(payload),
+  });
+  return parseMinerJson<MinerDiagnosticReport & { error?: string }>(res, 'Diagnostics probe failed');
 }

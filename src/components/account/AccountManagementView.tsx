@@ -23,10 +23,14 @@ import { PasswordInput } from '../common/PasswordInput';
 import {
   adminCreateUser,
   canControlMiners,
+  createIamInvite,
   deleteIamUser,
   fetchAdminOverview,
   formatIamIdentifier,
+  getRoleDisplayLabel,
   isAdminRole,
+  isFounderRole,
+  revokeIamInvite,
   updateUserRoleOrStatus,
   type AdminOverviewPayload,
   type IamRole,
@@ -35,7 +39,7 @@ import {
 type SectionId = 'profile' | 'devices' | 'users' | 'system';
 
 export const AccountManagementView: React.FC = () => {
-  const { iamEnabled, iamUser, logoutIam, updateIamProfile } = useAuth();
+  const { iamEnabled, iamUser, hasFounder, logoutIam, updateIamProfile, claimFounderCto } = useAuth();
   const {
     backendConnected,
     configuredMiners,
@@ -84,6 +88,12 @@ export const AccountManagementView: React.FC = () => {
   const [addUserPassword, setAddUserPassword] = useState('');
   const [addUserRole, setAddUserRole] = useState<IamRole>('viewer');
 
+  // Admin + Invite / Founder Claim states
+  const [founderSetupKey, setFounderSetupKey] = useState('');
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteRole, setInviteRole] = useState<IamRole>('operator');
+  const [latestInviteToken, setLatestInviteToken] = useState<string | null>(null);
+
   // Admin Edit / Reset Password state for registered users
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [editUserName, setEditUserName] = useState('');
@@ -100,6 +110,7 @@ export const AccountManagementView: React.FC = () => {
   });
 
   const userIsAdmin = isAdminRole(iamUser);
+  const userIsFounder = isFounderRole(iamUser);
   const userCanControl = !iamEnabled || canControlMiners(iamUser);
 
   const loadOverview = useCallback(async () => {
@@ -265,6 +276,48 @@ export const AccountManagementView: React.FC = () => {
     }
   };
 
+  const handleCreateInvite = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatusBanner(null);
+    try {
+      const res = await createIamInvite({
+        email: inviteEmail.trim() || undefined,
+        role: inviteRole,
+        expiresHours: 72,
+      });
+      setInviteEmail('');
+      setLatestInviteToken(res.inviteToken);
+      setStatusBanner(`Invite generated for ${res.invite.role.toUpperCase()} (${res.invite.email || 'open link'}).`);
+      void loadOverview();
+    } catch (err) {
+      setStatusBanner(err instanceof Error ? err.message : 'Invite creation failed');
+    }
+  };
+
+  const handleRevokeInvite = async (inviteId: string) => {
+    setStatusBanner(null);
+    try {
+      await revokeIamInvite(inviteId);
+      setStatusBanner('Invite revoked.');
+      void loadOverview();
+    } catch (err) {
+      setStatusBanner(err instanceof Error ? err.message : 'Revoke invite failed');
+    }
+  };
+
+  const handleClaimFounder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatusBanner(null);
+    try {
+      const elevated = await claimFounderCto(founderSetupKey.trim());
+      setFounderSetupKey('');
+      setStatusBanner(`Elevated ${elevated.displayName} to Global Admin · Founder & CTO (*).`);
+      void loadOverview();
+    } catch (err) {
+      setStatusBanner(err instanceof Error ? err.message : 'Founder & CTO elevation failed');
+    }
+  };
+
   const displayedMiners = userIsAdmin && adminData ? adminData.miners : configuredMiners;
   const displayedSites = userIsAdmin && adminData ? adminData.sites : (liveFeed?.customSites || []);
   const shouldShow = (id: SectionId) => viewMode === 'stacked' || activeSection === id;
@@ -272,12 +325,12 @@ export const AccountManagementView: React.FC = () => {
   return (
     <div className="iam-workspace">
       {/* Left Sticky Glassy Menu & Sub-Menu */}
-      <aside className="iam-sidebar" aria-label="Account & Tenant Navigation">
+      <aside className="iam-sidebar" aria-label="Account Navigation">
         <div className="iam-user-banner">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
             <strong style={{ fontSize: 12 }}>{iamUser?.displayName || 'Local Session'}</strong>
             <span className={`iam-role-pill role-${iamUser?.role || 'viewer'}`}>
-              {(iamUser?.role || 'LOCAL').toUpperCase()}
+              {getRoleDisplayLabel(iamUser).toUpperCase()}
             </span>
           </div>
           <span style={{ fontSize: 10, color: 'var(--noc-muted)' }}>
@@ -423,7 +476,7 @@ export const AccountManagementView: React.FC = () => {
       <div className="iam-stage">
         <div className="iam-stage-bar">
           <div>
-            <div className="noc-kicker">ACCOUNT &amp; TENANT COMMAND CENTER</div>
+            <div className="noc-kicker">ACCOUNT · IDENTITY, SSO, INVITES &amp; RBAC</div>
             <strong style={{ fontSize: 13 }}>
               {activeSection === 'profile' && 'Profile, Credentials & Role Access'}
               {activeSection === 'devices' && 'Live Device Control — Connect / Disconnect Miners & Endpoints'}
@@ -478,9 +531,49 @@ export const AccountManagementView: React.FC = () => {
                 <h2 style={{ margin: '2px 0 0', fontSize: 14 }}>Profile &amp; Access Scope</h2>
               </div>
               <span className={`iam-role-pill role-${iamUser?.role || 'viewer'}`}>
-                <ShieldCheck size={11} /> {(iamUser?.role || 'LOCAL SESSION').toUpperCase()}
+                <ShieldCheck size={11} /> {getRoleDisplayLabel(iamUser).toUpperCase()}
               </span>
             </div>
+
+            {iamEnabled && iamUser && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+                {(iamUser.permissions && iamUser.permissions.length > 0 ? iamUser.permissions : ['telemetry:read']).map(perm => (
+                  <span key={perm} className="swatch-chip is-active" style={{ fontSize: 10, padding: '3px 8px' }}>
+                    {perm === '*' ? 'WILDCARD (*)' : perm}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {iamEnabled && userIsAdmin && !hasFounder && !userIsFounder && (
+              <form
+                onSubmit={handleClaimFounder}
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: 12,
+                  background: 'rgba(251, 191, 36, 0.1)',
+                  border: '1px solid rgba(251, 191, 36, 0.4)',
+                  marginBottom: 12,
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: 8,
+                  alignItems: 'center',
+                }}
+              >
+                <span style={{ fontSize: 11, color: '#fde68a', fontWeight: 700 }}>
+                  Elevate to Global Admin · Founder &amp; CTO:
+                </span>
+                <PasswordInput
+                  placeholder="Enter IAM Setup Key"
+                  value={founderSetupKey}
+                  onChange={e => setFounderSetupKey(e.target.value)}
+                  required
+                />
+                <button type="submit" className="unified-pill-btn is-primary">
+                  <ShieldCheck size={11} /> Claim Founder &amp; CTO Role
+                </button>
+              </form>
+            )}
 
             {iamEnabled && iamUser ? (
               <form onSubmit={handleProfileSave} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 10 }}>
@@ -775,8 +868,10 @@ export const AccountManagementView: React.FC = () => {
                   onChange={e => setAddUserRole(e.target.value as IamRole)}
                 >
                   <option value="viewer">viewer (Read-Only)</option>
+                  <option value="sec_auditor">sec_auditor (Compliance &amp; Audit)</option>
                   <option value="operator">operator (Own Miner IPs)</option>
-                  <option value="admin">admin (Global Control)</option>
+                  <option value="admin">admin (Platform Admin)</option>
+                  {userIsFounder && <option value="founder_cto">founder_cto (Global Admin)</option>}
                 </select>
                 <button type="submit" className="unified-pill-btn is-primary">
                   <UserPlus size={11} /> Create User
@@ -798,6 +893,8 @@ export const AccountManagementView: React.FC = () => {
                 <tbody>
                   {(adminData?.users || []).map(u => {
                     const isSelf = u.id === iamUser?.id;
+                    const rowIsFounder = isFounderRole(u);
+                    const lockedRow = rowIsFounder && !userIsFounder;
                     const ident = formatIamIdentifier(u) || u.displayName;
                     const isEditing = editingUserId === u.id;
                     return (
@@ -813,13 +910,15 @@ export const AccountManagementView: React.FC = () => {
                             <select
                               className="ui-select"
                               value={u.role}
-                              disabled={isSelf}
+                              disabled={isSelf || lockedRow}
                               onChange={e => void handleRoleUpdate(u.id, e.target.value as IamRole, u.approved)}
                               style={{ width: 'auto', padding: '4px 8px', fontSize: 10 }}
                             >
                               <option value="viewer">viewer (Read-Only)</option>
+                              <option value="sec_auditor">sec_auditor (Audit &amp; Compliance)</option>
                               <option value="operator">operator (Own Miner IPs)</option>
-                              <option value="admin">admin (Global)</option>
+                              <option value="admin">admin (Platform Admin)</option>
+                              <option value="founder_cto">founder_cto (Global Admin · CTO)</option>
                             </select>
                           </td>
                           <td>
@@ -837,6 +936,8 @@ export const AccountManagementView: React.FC = () => {
                               >
                                 <Pencil size={11} /> Edit Profile / Password
                               </button>
+                            ) : lockedRow ? (
+                              <span style={{ fontSize: 10, color: '#fde68a' }}>PROTECTED FOUNDER</span>
                             ) : (
                               <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
                                 <button
@@ -927,6 +1028,100 @@ export const AccountManagementView: React.FC = () => {
                   )}
                 </tbody>
               </table>
+            </div>
+
+            {/* Invite Team Member Generator & Directory */}
+            <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+              <div className="noc-kicker" style={{ marginBottom: 6 }}>INVITE TEAM MEMBERS · CRYPTOGRAPHIC RBAC TOKENS</div>
+              <form
+                onSubmit={handleCreateInvite}
+                style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr auto', gap: 8, marginBottom: 10 }}
+              >
+                <input
+                  className="ui-input"
+                  type="email"
+                  placeholder="Invitee Email (optional for open link)"
+                  value={inviteEmail}
+                  onChange={e => setInviteEmail(e.target.value)}
+                />
+                <select
+                  className="ui-select"
+                  value={inviteRole}
+                  onChange={e => setInviteRole(e.target.value as IamRole)}
+                >
+                  <option value="viewer">viewer (Read-Only)</option>
+                  <option value="sec_auditor">sec_auditor (Audit &amp; Compliance)</option>
+                  <option value="operator">operator (Own Miner IPs)</option>
+                  <option value="admin">admin (Platform Admin)</option>
+                </select>
+                <button type="submit" className="unified-pill-btn is-primary">
+                  <UserPlus size={11} /> Generate Invite
+                </button>
+              </form>
+              {latestInviteToken && (
+                <div
+                  style={{
+                    padding: '8px 10px',
+                    borderRadius: 10,
+                    background: 'rgba(16, 185, 129, 0.12)',
+                    border: '1px solid rgba(16, 185, 129, 0.35)',
+                    fontSize: 11,
+                    marginBottom: 8,
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: 8,
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <span>
+                    One-time Invite Token: <code style={{ userSelect: 'all' }}>{latestInviteToken}</code>
+                  </span>
+                  <span style={{ fontSize: 10, color: 'var(--noc-muted)' }}>
+                    Redeem under Account → Invite or <code>?invite={latestInviteToken}</code>
+                  </span>
+                </div>
+              )}
+              {(adminData?.invites || []).length > 0 && (
+                <div className="iam-table-scroll">
+                  <table className="iam-table">
+                    <thead>
+                      <tr>
+                        <th>Email / Scope</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Expires</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(adminData?.invites || []).map(inv => (
+                        <tr key={inv.id}>
+                          <td>{inv.email || 'Open Link Invite'}</td>
+                          <td><code>{inv.role}</code></td>
+                          <td>
+                            <span className={`live-card-badge ${inv.status === 'pending' ? 'is-online' : 'is-offline'}`}>
+                              {inv.status.toUpperCase()}
+                            </span>
+                          </td>
+                          <td style={{ fontSize: 10, color: 'var(--noc-muted)' }}>{inv.expiresAt}</td>
+                          <td>
+                            {inv.status === 'pending' ? (
+                              <button
+                                type="button"
+                                className="unified-pill-btn"
+                                onClick={() => void handleRevokeInvite(inv.id)}
+                              >
+                                Revoke
+                              </button>
+                            ) : '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </section>
         )}
