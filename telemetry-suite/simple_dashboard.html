@@ -92,26 +92,28 @@
       --glass-blur: 22px;
       --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 16px 36px -16px rgba(0, 0, 0, 0.65);
     }
-    body[data-accent="emerald"] { --accent: #10b981; --accent-hover: #059669; --accent-rgb: 16, 185, 129; --accent-ink: #022c22; }
-    body[data-theme="light"][data-accent="emerald"] { --accent: #059669; --accent-hover: #047857; --accent-ink: #ffffff; }
-    body[data-accent="ocean"] { --accent: #0ea5e9; --accent-hover: #0284c7; --accent-rgb: 14, 165, 233; --blue: #38bdf8; --blue-bg: rgba(56, 189, 248, 0.14); }
-    body[data-theme="light"][data-accent="ocean"] { --accent: #0284c7; --accent-hover: #0369a1; --accent-ink: #ffffff; }
-    body[data-accent="sunset"] { --accent: #f59e0b; --accent-hover: #d97706; --accent-rgb: 245, 158, 11; --accent-ink: #1c1003; --blue: #fbbf24; --blue-bg: rgba(251, 191, 36, 0.14); }
-    body[data-accent="violet"] { --accent: #8b5cf6; --accent-hover: #7c3aed; --accent-rgb: 139, 92, 246; --accent-ink: #ffffff; --blue: #c084fc; --blue-bg: rgba(192, 132, 252, 0.14); }
-    /* Signature AMOLED Titanium + Cyan/Copper highlight system */
-    body[data-theme="amoled"][data-accent] {
-      --accent: #22d3ee;
-      --accent-hover: #06b6d4;
-      --accent-2: #e08b4f;
-      --accent-rgb: 34, 211, 238;
-      --accent-ink: #020617;
-      --bg-grad: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(34, 211, 238, 0.12), transparent 65%), #000000;
-      --blue: #38bdf8;
-      --blue-bg: rgba(34, 211, 238, 0.14);
-    }
+    body[data-accent="emerald"] { --accent: #10b981; --accent-hover: #059669; --accent-rgb: 16, 185, 129; --accent-ink: #022c22; --blue: #34d399; --blue-bg: rgba(16, 185, 129, 0.14); }
+    body[data-theme="light"][data-accent="emerald"] { --accent: #059669; --accent-hover: #047857; --accent-rgb: 5, 150, 105; --accent-ink: #ffffff; }
+    body[data-accent="ocean"] { --accent: #22d3ee; --accent-hover: #0ea5e9; --accent-rgb: 34, 211, 238; --accent-ink: #020617; --blue: #38bdf8; --blue-bg: rgba(56, 189, 248, 0.14); }
+    body[data-theme="light"][data-accent="ocean"] { --accent: #0284c7; --accent-hover: #0369a1; --accent-rgb: 2, 132, 199; --accent-ink: #ffffff; }
+    body[data-accent="sunset"] { --accent: #f59e0b; --accent-hover: #d97706; --accent-rgb: 245, 158, 11; --accent-ink: #1c1003; --blue: #fbbf24; --blue-bg: rgba(245, 158, 11, 0.14); }
+    body[data-theme="light"][data-accent="sunset"] { --accent: #d97706; --accent-hover: #b45309; --accent-rgb: 217, 119, 6; --accent-ink: #ffffff; }
+    body[data-accent="violet"] { --accent: #8b5cf6; --accent-hover: #7c3aed; --accent-rgb: 139, 92, 246; --accent-ink: #ffffff; --blue: #c084fc; --blue-bg: rgba(139, 92, 246, 0.14); }
+    body[data-theme="light"][data-accent="violet"] { --accent: #7c3aed; --accent-hover: #6d28d9; --accent-rgb: 124, 58, 237; --accent-ink: #ffffff; }
+    /* Theme-aware background ambient glow derived from the active accent */
+    body[data-theme="amoled"][data-accent="emerald"] { --bg-grad: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(16, 185, 129, 0.13), transparent 65%), #000000; }
+    body[data-theme="amoled"][data-accent="ocean"] { --bg-grad: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(34, 211, 238, 0.12), transparent 65%), #000000; }
+    body[data-theme="amoled"][data-accent="sunset"] { --bg-grad: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(245, 158, 11, 0.13), transparent 65%), #000000; }
+    body[data-theme="amoled"][data-accent="violet"] { --bg-grad: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(139, 92, 246, 0.15), transparent 65%), #000000; }
+    body[data-theme="dark"][data-accent="emerald"] { --bg-grad: radial-gradient(ellipse 75% 45% at 50% -10%, rgba(16, 185, 129, 0.12), transparent 65%), #090d16; }
     body[data-theme="dark"][data-accent="ocean"] { --bg-grad: radial-gradient(ellipse 75% 45% at 50% -10%, rgba(56, 189, 248, 0.12), transparent 65%), #090d16; }
     body[data-theme="dark"][data-accent="sunset"] { --bg-grad: radial-gradient(ellipse 75% 45% at 50% -10%, rgba(245, 158, 11, 0.12), transparent 65%), #0e0c12; }
     body[data-theme="dark"][data-accent="violet"] { --bg-grad: radial-gradient(ellipse 75% 45% at 50% -10%, rgba(139, 92, 246, 0.14), transparent 65%), #0a0914; }
+    body[data-theme="transparent"][data-accent="emerald"] {
+      --bg-grad: radial-gradient(circle at 18% 12%, rgba(16, 185, 129, 0.22), transparent 44%),
+                 radial-gradient(circle at 82% 8%, rgba(56, 189, 248, 0.12), transparent 42%),
+                 #061012;
+    }
     body[data-theme="transparent"][data-accent="ocean"] {
       --bg-grad: radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.24), transparent 44%),
                  radial-gradient(circle at 82% 8%, rgba(224, 139, 79, 0.12), transparent 42%),
@@ -207,10 +209,10 @@
     }
     body[data-theme="light"] .tab-btn.active,
     body[data-theme="light"] .mode-pill.active {
-      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      background: linear-gradient(135deg, var(--accent), var(--accent-hover));
       color: #ffffff;
-      border-color: #0284c7;
-      box-shadow: 0 6px 16px -6px rgba(2, 132, 199, 0.48);
+      border-color: var(--accent);
+      box-shadow: 0 6px 16px -6px rgba(var(--accent-rgb, 2, 132, 199), 0.48);
     }
     .widget, .coin-card, .ticker-card, .billing-card, .settings-card {
       box-shadow: var(--shadow-card);
@@ -221,6 +223,11 @@
     body.ui-calm .mineriot-trigger-img,
     body.ui-calm .mineriot-logo-orb::before,
     body.ui-calm .mineriot-logo-orb img,
+    body.ui-calm .search-mag-btn::before,
+    body.ui-calm .settings-icon-btn::before,
+    body.ui-calm .search-mag-svg,
+    body.ui-calm .settings-gear-svg,
+    body.ui-calm .icon-workflow-stroke,
     body.ui-calm .hero-prism,
     body.ui-calm .hero-orbital-ring,
     body.ui-calm .search-mag-ring,
@@ -289,24 +296,24 @@
     }
     .m-workflow-path {
       fill: none;
-      stroke: #38bdf8;
+      stroke: var(--accent, #38bdf8);
       stroke-width: 3.1;
       stroke-linecap: round;
       stroke-linejoin: round;
       stroke-dasharray: 28 118;
-      filter: drop-shadow(0 0 4px #38bdf8) drop-shadow(0 0 8px #0ea5e9);
-      animation: mrWorkflowCurrent 2.5s linear infinite;
+      filter: drop-shadow(0 0 4px var(--accent, #38bdf8)) drop-shadow(0 0 8px rgba(var(--accent-rgb, 14, 165, 233), 0.8));
+      animation: mrWorkflowCurrent 4.2s linear infinite;
     }
     .m-workflow-path.is-inner {
-      stroke: #7dd3fc;
+      stroke: color-mix(in srgb, var(--accent, #38bdf8) 72%, #ffffff);
       stroke-width: 2.3;
       stroke-dasharray: 18 96;
-      filter: drop-shadow(0 0 4px #22d3ee) drop-shadow(0 0 7px #38bdf8);
-      animation: mrWorkflowCurrent 1.95s linear infinite reverse;
+      filter: drop-shadow(0 0 4px var(--accent, #22d3ee)) drop-shadow(0 0 7px rgba(var(--accent-rgb, 56, 189, 248), 0.78));
+      animation: mrWorkflowCurrent 3.4s linear infinite reverse;
     }
     .m-workflow-core {
-      fill: #7dd3fc;
-      filter: drop-shadow(0 0 5px #38bdf8);
+      fill: color-mix(in srgb, var(--accent, #7dd3fc) 75%, #ffffff);
+      filter: drop-shadow(0 0 5px var(--accent, #38bdf8));
       animation: mrCoreNodePulse 1.8s ease-in-out infinite;
     }
     @keyframes mrWorkflowCurrent {
@@ -351,52 +358,71 @@
     .search-mag-btn,
     .settings-icon-btn {
       position: relative;
-      width: 36px; height: 36px;
-      border-radius: 999px;
-      padding: 0;
-      border: 0 !important;
-      background: rgba(var(--accent-rgb, 34, 211, 238), 0.14);
-      color: var(--accent);
       display: inline-grid;
       place-items: center;
+      width: 42px; height: 42px;
+      border-radius: 13px;
+      padding: 4px;
+      background: transparent;
+      color: var(--text);
       flex-shrink: 0;
       overflow: visible !important;
+      border: 1px solid rgba(var(--accent-rgb, 34, 211, 238), 0.36);
+      box-shadow: 0 0 14px -4px rgba(var(--accent-rgb, 34, 211, 238), 0.24);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
     }
-    .search-mag-ring,
-    .settings-gear-ring {
+    .search-mag-btn::before,
+    .settings-icon-btn::before {
+      content: "";
       position: absolute;
-      inset: -2px;
-      border-radius: 999px;
-      border: 1.5px dashed rgba(var(--accent-rgb, 34, 211, 238), 0.55);
-      animation: mrSpin 7s linear infinite;
+      inset: -1px;
+      border-radius: inherit;
+      padding: 2px;
+      background: conic-gradient(from 0deg, var(--accent), transparent 36%, #e08b4f 68%, transparent 88%, var(--accent));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      animation: mrSpin 5.5s linear infinite;
+      opacity: 0.78;
       pointer-events: none;
+      z-index: 2;
     }
-    .settings-gear-ring {
-      animation-direction: reverse;
+    .search-mag-btn:hover,
+    .settings-icon-btn:hover {
+      transform: scale(1.07) rotate(-2deg);
+      box-shadow: 0 0 22px -2px rgba(var(--accent-rgb, 34, 211, 238), 0.48);
     }
     .search-mag-svg,
     .settings-gear-svg {
-      width: 17px; height: 17px;
+      position: relative;
+      z-index: 1;
+      width: 22px; height: 22px;
+      animation: mrLogoFloat3D 4.8s ease-in-out infinite;
       transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
-      animation: mrSearchPulse 3.2s ease-in-out infinite;
+      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.35));
     }
-    .settings-gear-svg {
-      animation: mrSearchPulse 3.2s ease-in-out infinite, mrGearDrift 14s linear infinite;
+    .icon-workflow-stroke {
+      stroke: var(--accent, #38bdf8);
+      stroke-dasharray: 22 72;
+      filter: drop-shadow(0 0 4px var(--accent, #38bdf8)) drop-shadow(0 0 8px #0ea5e9);
+      animation: mrIconFlow 4.2s linear infinite;
+    }
+    .icon-workflow-core {
+      fill: var(--accent, #7dd3fc);
+      filter: drop-shadow(0 0 5px var(--accent, #38bdf8));
+      animation: mrCoreNodePulse 1.8s ease-in-out infinite;
+    }
+    @keyframes mrIconFlow {
+      0% { stroke-dashoffset: 94; opacity: 0.55; }
+      50% { opacity: 1; }
+      100% { stroke-dashoffset: 0; opacity: 0.55; }
     }
     .search-mag-btn:hover .search-mag-svg,
     .global-search-shell.is-expanded .search-mag-svg {
-      transform: scale(1.12) rotate(-14deg);
+      transform: perspective(220px) scale(1.1) rotate(-12deg);
     }
     .settings-icon-btn:hover .settings-gear-svg {
-      transform: scale(1.12) rotate(90deg);
-    }
-    @keyframes mrGearDrift {
-      from { rotate: 0deg; }
-      to { rotate: 360deg; }
-    }
-    @keyframes mrSearchPulse {
-      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 2px rgba(var(--accent-rgb, 34, 211, 238), 0.35)); }
-      50% { transform: scale(1.08); filter: drop-shadow(0 0 8px rgba(var(--accent-rgb, 34, 211, 238), 0.75)); }
+      transform: perspective(220px) scale(1.1) rotate(90deg);
     }
     .global-search-expand {
       display: flex;
@@ -546,7 +572,7 @@
       transform: translateY(-1px);
     }
     .tab-btn.active {
-      background: linear-gradient(135deg, var(--accent), #06b6d4);
+      background: linear-gradient(135deg, var(--accent), var(--accent-hover));
       color: var(--accent-ink); border-color: var(--accent);
       box-shadow: 0 6px 18px -6px rgba(var(--accent-rgb, 34, 211, 238), 0.65);
     }
@@ -568,7 +594,7 @@
     }
     button:not(:disabled):active { transform: scale(0.965) translateY(0); }
     button.primary {
-      background: linear-gradient(135deg, var(--accent), #0ea5e9);
+      background: linear-gradient(135deg, var(--accent), var(--accent-hover));
       border-color: var(--accent); color: var(--accent-ink); font-weight: 700;
       box-shadow: 0 6px 18px -6px rgba(var(--accent-rgb, 34, 211, 238), 0.55);
     }
@@ -772,8 +798,13 @@
     .swatches { display: flex; align-items: center; gap: 8px; }
     .swatch {
       width: 24px; height: 24px; border-radius: 50%; padding: 0; border: 2px solid var(--border);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
     }
-    .swatch.active { border-color: var(--text); transform: scale(1.14); }
+    .swatch.active {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+      transform: scale(1.16);
+    }
     .del-btn { padding: 3px 8px; font-size: 11px; background: transparent; color: var(--muted); }
     .del-btn:hover { color: var(--red); background: var(--red-bg); }
     body[data-platform="ios"] .android-only { display: none !important; }
@@ -792,8 +823,8 @@
     }
     .billing-card.is-popular {
       border-color: var(--accent);
-      background: linear-gradient(165deg, rgba(34, 211, 238, 0.08), var(--card-2) 55%);
-      box-shadow: 0 12px 30px -14px rgba(34, 211, 238, 0.42);
+      background: linear-gradient(165deg, rgba(var(--accent-rgb, 34, 211, 238), 0.09), var(--card-2) 55%);
+      box-shadow: 0 12px 30px -14px rgba(var(--accent-rgb, 34, 211, 238), 0.42);
     }
     .billing-price { font-size: 26px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
     .billing-price span { font-size: 12px; font-weight: 500; color: var(--muted); }
@@ -873,35 +904,66 @@
       width: 100%;
       height: 100%;
       pointer-events: none;
-      opacity: 0.78;
+      opacity: 0.9;
     }
     .hero-pcb-trace {
       fill: none;
-      stroke: rgba(var(--accent-rgb, 34, 211, 238), 0.36);
-      stroke-width: 1.4;
+      stroke: rgba(var(--accent-rgb, 34, 211, 238), 0.34);
+      stroke-width: 1.5;
       stroke-linecap: round;
+      stroke-linejoin: round;
     }
     .hero-pcb-trace.is-copper {
-      stroke: rgba(224, 139, 79, 0.42);
+      stroke: rgba(224, 139, 79, 0.38);
     }
     .hero-pcb-pulse {
       fill: none;
       stroke: var(--accent);
-      stroke-width: 2;
+      stroke-width: 2.3;
       stroke-linecap: round;
-      stroke-dasharray: 28 180;
-      animation: mrWorkflowCurrent 3.6s linear infinite;
+      stroke-linejoin: round;
+      stroke-dasharray: 34 196;
+      filter: drop-shadow(0 0 5px var(--accent));
+      animation: mrPcbInflow 6.4s linear infinite;
+    }
+    .hero-pcb-pulse.is-fast {
+      stroke-dasharray: 24 146;
+      animation-duration: 4.8s;
+    }
+    .hero-pcb-pulse.is-delay-1 {
+      animation-delay: -2.2s;
+    }
+    .hero-pcb-pulse.is-delay-2 {
+      animation-delay: -4.1s;
     }
     .hero-pcb-pulse.is-copper {
       stroke: #e08b4f;
-      animation: mrWorkflowCurrent 4.4s linear infinite reverse;
+      filter: drop-shadow(0 0 5px rgba(224, 139, 79, 0.85));
+      animation: mrPcbInflow 7.6s linear infinite;
+    }
+    @keyframes mrPcbInflow {
+      0% { stroke-dashoffset: 460; opacity: 0.25; }
+      25% { opacity: 0.95; }
+      85% { opacity: 0.95; }
+      100% { stroke-dashoffset: 0; opacity: 0.25; }
     }
     .hero-pcb-node {
       fill: var(--accent);
-      opacity: 0.72;
+      filter: drop-shadow(0 0 4px var(--accent));
+      opacity: 0.85;
     }
     .hero-pcb-node.is-copper {
       fill: #e08b4f;
+      filter: drop-shadow(0 0 4px #e08b4f);
+    }
+    .hero-pcb-via {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 1.3;
+      opacity: 0.65;
+    }
+    .hero-pcb-via.is-copper {
+      stroke: #e08b4f;
     }
     .hero-brand-lockup {
       position: relative;
@@ -909,18 +971,18 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: clamp(14px, 2.4vw, 24px);
+      width: 100%;
       transform: translateZ(14px);
     }
     .hero-emblem-3d {
       position: relative;
-      width: clamp(64px, 8.5vw, 94px);
-      height: clamp(64px, 8.5vw, 94px);
+      width: clamp(84px, 10.5vw, 114px);
+      height: clamp(84px, 10.5vw, 114px);
       flex-shrink: 0;
       display: grid;
       place-items: center;
       background: transparent;
-      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.35));
+      filter: drop-shadow(0 0 22px rgba(var(--accent-rgb, 34, 211, 238), 0.32)) drop-shadow(0 10px 20px rgba(0, 0, 0, 0.4));
     }
     body[data-theme="light"] .hero-emblem-3d {
       filter: drop-shadow(0 8px 16px rgba(15, 23, 42, 0.16));
@@ -976,7 +1038,8 @@
         max-width: min(210px, 46vw);
         width: min(210px, 46vw);
       }
-      .settings-icon-btn { width: 36px; height: 36px; }
+      .settings-icon-btn { width: 40px; height: 40px; border-radius: 12px; }
+      .search-mag-btn { width: 40px; height: 40px; border-radius: 12px; }
       .icon-btn { min-width: 42px; min-height: 42px; font-size: 15px; }
       .billing-grid { grid-template-columns: 1fr; }
       .tab-btn, button.primary, .billing-card button { min-height: 44px; }
@@ -1249,10 +1312,12 @@
         <div class="topbar-right-tools">
           <div class="global-search-shell" id="globalSearchShell">
             <button type="button" class="search-mag-btn" id="searchToggleBtn" aria-label="Open global search" aria-expanded="false" title="Universal Search (/)">
-              <span class="search-mag-ring" aria-hidden="true"></span>
-              <svg class="search-mag-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" />
-                <line x1="20" y1="20" x2="16.2" y2="16.2" />
+              <svg class="search-mag-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.8" />
+                <line x1="20" y1="20" x2="16" y2="16" />
+                <circle class="icon-workflow-stroke" cx="11" cy="11" r="6.8" stroke-width="2.3" />
+                <path class="icon-workflow-stroke" d="M 16 16 L 20 20" stroke-width="2.3" />
+                <circle class="icon-workflow-core" cx="11" cy="11" r="1.4" stroke="none" />
               </svg>
             </button>
             <div class="global-search-expand" id="globalSearchExpand">
@@ -1262,10 +1327,11 @@
             <div class="global-search-results" id="globalSearchResults" role="listbox" aria-label="Global search results"></div>
           </div>
           <button type="button" class="settings-icon-btn" id="settingsBtn" title="Settings" aria-label="Settings">
-            <span class="settings-gear-ring" aria-hidden="true"></span>
-            <svg class="settings-gear-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="settings-gear-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="3" />
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              <path class="icon-workflow-stroke" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke-width="2.2" />
+              <circle class="icon-workflow-core" cx="12" cy="12" r="1.6" stroke="none" />
             </svg>
           </button>
         </div>
@@ -1283,24 +1349,55 @@
     <section class="widget hero-banner-wrap" id="hero3dWrap">
       <div class="hero-3d-stage" id="hero3dStage">
         <svg class="hero-pcb-bg" viewBox="0 0 1000 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <!-- Left PCB Traces -->
-          <path class="hero-pcb-trace" d="M 0 38 H 120 L 155 68 H 285" />
-          <path class="hero-pcb-pulse" d="M 0 38 H 120 L 155 68 H 285" />
-          <path class="hero-pcb-trace is-copper" d="M 0 92 H 95 L 130 118 H 265" />
-          <path class="hero-pcb-pulse is-copper" d="M 0 92 H 95 L 130 118 H 265" />
-          <path class="hero-pcb-trace" d="M 20 145 H 145 L 185 110 H 300" />
-          <circle class="hero-pcb-node" cx="120" cy="38" r="3.2" />
-          <circle class="hero-pcb-node is-copper" cx="95" cy="92" r="3.2" />
-          <circle class="hero-pcb-node" cx="145" cy="145" r="3" />
-          <!-- Right PCB Traces -->
-          <path class="hero-pcb-trace" d="M 1000 42 H 875 L 835 72 H 715" />
-          <path class="hero-pcb-pulse" d="M 1000 42 H 875 L 835 72 H 715" />
-          <path class="hero-pcb-trace is-copper" d="M 1000 96 H 895 L 855 122 H 735" />
-          <path class="hero-pcb-pulse is-copper" d="M 1000 96 H 895 L 855 122 H 735" />
-          <path class="hero-pcb-trace" d="M 980 146 H 850 L 810 112 H 705" />
-          <circle class="hero-pcb-node" cx="875" cy="42" r="3.2" />
-          <circle class="hero-pcb-node is-copper" cx="895" cy="96" r="3.2" />
-          <circle class="hero-pcb-node" cx="850" cy="146" r="3" />
+          <!-- Left Illustrative PCB Circuit Bus converging into center M -->
+          <path class="hero-pcb-trace" d="M 0 22 H 150 L 185 48 H 345 L 372 64 H 460" />
+          <path class="hero-pcb-pulse" d="M 0 22 H 150 L 185 48 H 345 L 372 64 H 460" />
+          <path class="hero-pcb-trace" d="M 0 48 H 105 L 145 72 H 310 L 348 80 H 462" />
+          <path class="hero-pcb-pulse is-fast is-delay-1" d="M 0 48 H 105 L 145 72 H 310 L 348 80 H 462" />
+          <path class="hero-pcb-trace is-copper" d="M 0 74 H 85 L 122 92 H 280 L 318 88 H 458" />
+          <path class="hero-pcb-pulse is-copper" d="M 0 74 H 85 L 122 92 H 280 L 318 88 H 458" />
+          <path class="hero-pcb-trace" d="M 0 94 H 135 L 165 112 H 335 L 368 98 H 462" />
+          <path class="hero-pcb-pulse is-delay-2" d="M 0 94 H 135 L 165 112 H 335 L 368 98 H 462" />
+          <path class="hero-pcb-trace is-copper" d="M 0 118 H 95 L 138 136 H 295 L 336 116 H 460" />
+          <path class="hero-pcb-pulse is-copper is-fast is-delay-1" d="M 0 118 H 95 L 138 136 H 295 L 336 116 H 460" />
+          <path class="hero-pcb-trace" d="M 0 144 H 165 L 205 124 H 370 L 405 132 H 465" />
+          <path class="hero-pcb-pulse is-fast" d="M 0 144 H 165 L 205 124 H 370 L 405 132 H 465" />
+          <path class="hero-pcb-trace is-copper" d="M 25 166 H 195 L 235 144 H 395 L 430 142 H 468" />
+          <path class="hero-pcb-pulse is-copper is-delay-2" d="M 25 166 H 195 L 235 144 H 395 L 430 142 H 468" />
+          <circle class="hero-pcb-node" cx="150" cy="22" r="3" />
+          <circle class="hero-pcb-node" cx="310" cy="72" r="3" />
+          <circle class="hero-pcb-via" cx="345" cy="48" r="5" />
+          <circle class="hero-pcb-node is-copper" cx="122" cy="92" r="3.2" />
+          <circle class="hero-pcb-node" cx="335" cy="112" r="3.2" />
+          <circle class="hero-pcb-via is-copper" cx="295" cy="136" r="5" />
+          <circle class="hero-pcb-node" cx="460" cy="64" r="3.4" />
+          <circle class="hero-pcb-node is-copper" cx="458" cy="88" r="3.4" />
+          <circle class="hero-pcb-node" cx="465" cy="132" r="3.4" />
+
+          <!-- Right Mirrored Illustrative PCB Circuit Bus converging into center M -->
+          <path class="hero-pcb-trace" d="M 1000 22 H 850 L 815 48 H 655 L 628 64 H 540" />
+          <path class="hero-pcb-pulse" d="M 1000 22 H 850 L 815 48 H 655 L 628 64 H 540" />
+          <path class="hero-pcb-trace" d="M 1000 48 H 895 L 855 72 H 690 L 652 80 H 538" />
+          <path class="hero-pcb-pulse is-fast is-delay-1" d="M 1000 48 H 895 L 855 72 H 690 L 652 80 H 538" />
+          <path class="hero-pcb-trace is-copper" d="M 1000 74 H 915 L 878 92 H 720 L 682 88 H 542" />
+          <path class="hero-pcb-pulse is-copper" d="M 1000 74 H 915 L 878 92 H 720 L 682 88 H 542" />
+          <path class="hero-pcb-trace" d="M 1000 94 H 865 L 835 112 H 665 L 632 98 H 538" />
+          <path class="hero-pcb-pulse is-delay-2" d="M 1000 94 H 865 L 835 112 H 665 L 632 98 H 538" />
+          <path class="hero-pcb-trace is-copper" d="M 1000 118 H 905 L 862 136 H 705 L 664 116 H 540" />
+          <path class="hero-pcb-pulse is-copper is-fast is-delay-1" d="M 1000 118 H 905 L 862 136 H 705 L 664 116 H 540" />
+          <path class="hero-pcb-trace" d="M 1000 144 H 835 L 795 124 H 630 L 595 132 H 535" />
+          <path class="hero-pcb-pulse is-fast" d="M 1000 144 H 835 L 795 124 H 630 L 595 132 H 535" />
+          <path class="hero-pcb-trace is-copper" d="M 975 166 H 805 L 765 144 H 605 L 570 142 H 532" />
+          <path class="hero-pcb-pulse is-copper is-delay-2" d="M 975 166 H 805 L 765 144 H 605 L 570 142 H 532" />
+          <circle class="hero-pcb-node" cx="850" cy="22" r="3" />
+          <circle class="hero-pcb-node" cx="690" cy="72" r="3" />
+          <circle class="hero-pcb-via" cx="655" cy="48" r="5" />
+          <circle class="hero-pcb-node is-copper" cx="878" cy="92" r="3.2" />
+          <circle class="hero-pcb-node" cx="665" cy="112" r="3.2" />
+          <circle class="hero-pcb-via is-copper" cx="705" cy="136" r="5" />
+          <circle class="hero-pcb-node" cx="540" cy="64" r="3.4" />
+          <circle class="hero-pcb-node is-copper" cx="542" cy="88" r="3.4" />
+          <circle class="hero-pcb-node" cx="535" cy="132" r="3.4" />
         </svg>
 
         <div class="hero-brand-lockup">
@@ -1311,9 +1408,6 @@
               <path class="m-workflow-path is-inner" d="M 17 76 L 17 26 L 44 50 L 56 50 L 83 26 L 83 76" />
               <circle class="m-workflow-core" cx="50" cy="51" r="3.4" />
             </svg>
-          </div>
-          <div class="hero-wordmark-col">
-            <h2 class="hero-wordmark-title mineriot-metal-name">MINERIOT</h2>
           </div>
         </div>
       </div>

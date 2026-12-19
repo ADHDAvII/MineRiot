@@ -1414,26 +1414,26 @@ body[data-platform="ios"] .android-only {
 
 .m-workflow-path {
   fill: none;
-  stroke: #38bdf8;
+  stroke: var(--demo-accent, #38bdf8);
   stroke-width: 3.1;
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 28 118;
-  filter: drop-shadow(0 0 4px #38bdf8) drop-shadow(0 0 8px #0ea5e9);
-  animation: mrWorkflowCurrent 2.5s linear infinite;
+  filter: drop-shadow(0 0 4px var(--demo-accent, #38bdf8)) drop-shadow(0 0 8px rgba(var(--demo-accent-rgb, 14, 165, 233), 0.8));
+  animation: mrWorkflowCurrent 4.2s linear infinite;
 }
 
 .m-workflow-path.is-inner {
-  stroke: #7dd3fc;
+  stroke: color-mix(in srgb, var(--demo-accent, #38bdf8) 72%, #ffffff);
   stroke-width: 2.3;
   stroke-dasharray: 18 96;
-  filter: drop-shadow(0 0 4px #22d3ee) drop-shadow(0 0 7px #38bdf8);
-  animation: mrWorkflowCurrent 1.95s linear infinite reverse;
+  filter: drop-shadow(0 0 4px var(--demo-accent, #22d3ee)) drop-shadow(0 0 7px rgba(var(--demo-accent-rgb, 56, 189, 248), 0.78));
+  animation: mrWorkflowCurrent 3.4s linear infinite reverse;
 }
 
 .m-workflow-core {
-  fill: #7dd3fc;
-  filter: drop-shadow(0 0 5px #38bdf8);
+  fill: color-mix(in srgb, var(--demo-accent, #7dd3fc) 75%, #ffffff);
+  filter: drop-shadow(0 0 5px var(--demo-accent, #38bdf8));
   animation: mrCoreNodePulse 1.8s ease-in-out infinite;
 }
 
@@ -1889,17 +1889,48 @@ body[data-platform="ios"] .android-only {
 .brand-pcb-pulse {
   fill: none;
   stroke: #38bdf8;
-  stroke-width: 2.2;
+  stroke-width: 2.3;
   stroke-linecap: round;
-  stroke-dasharray: 22 140;
+  stroke-linejoin: round;
+  stroke-dasharray: 34 196;
   filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.85));
-  animation: mrWorkflowCurrent 3.6s linear infinite;
+  animation: mrPcbInflow 6.4s linear infinite;
+}
+
+.brand-pcb-pulse.is-fast {
+  stroke-dasharray: 24 146;
+  animation-duration: 4.8s;
+}
+
+.brand-pcb-pulse.is-delay-1 {
+  animation-delay: -2.2s;
+}
+
+.brand-pcb-pulse.is-delay-2 {
+  animation-delay: -4.1s;
 }
 
 .brand-pcb-pulse.is-copper {
   stroke: #f59e0b;
-  filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.78));
-  animation: mrWorkflowCurrent 4.2s linear infinite reverse;
+  filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.82));
+  animation: mrPcbInflow 7.6s linear infinite;
+}
+
+@keyframes mrPcbInflow {
+  0% {
+    stroke-dashoffset: 460;
+    opacity: 0.25;
+  }
+  25% {
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.95;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.25;
+  }
 }
 
 .brand-pcb-node {
@@ -1918,23 +1949,22 @@ body[data-platform="ios"] .android-only {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 16px;
-  flex-wrap: wrap;
+  width: 100%;
 }
 
 .brand-vector-emblem {
   position: relative;
-  width: 74px;
-  height: 74px;
+  width: 96px;
+  height: 96px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 0 22px rgba(56, 189, 248, 0.28)) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.45));
 }
 
 .brand-vector-emblem.is-cover {
-  width: 86px;
-  height: 86px;
+  width: 108px;
+  height: 108px;
 }
 
 .production-shell[data-theme="light"] .brand-vector-emblem,
@@ -1946,6 +1976,7 @@ body[data-platform="ios"] .android-only {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  animation: brandLogoFloat 4.8s ease-in-out infinite;
 }
 
 .brand-vector-copy {

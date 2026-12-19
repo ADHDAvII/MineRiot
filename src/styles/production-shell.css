@@ -594,8 +594,8 @@
 
 .production-shell[data-theme="light"] .demo-nav-item.is-active,
 .production-shell[data-theme="light"] .demo-nav-group-title.has-active {
-  color: #0284c7 !important;
-  background: #e0f2fe !important;
+  color: var(--demo-accent-text, #0284c7) !important;
+  background: rgba(var(--demo-accent-rgb, 2, 132, 199), 0.14) !important;
 }
 
 .production-shell[data-theme="light"] [class*="text-[#f39200]"],
@@ -1643,34 +1643,55 @@
 
 .spa-search-mag-btn {
   position: relative;
-  width: 34px;
-  height: 34px;
-  border-radius: 999px;
-  border: 0;
-  background: rgba(var(--demo-accent-rgb), 0.14);
-  color: var(--demo-accent-text, var(--demo-accent));
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  padding: 3px;
+  border: 1px solid rgba(var(--demo-accent-rgb), 0.36);
+  background: transparent;
+  color: var(--demo-text);
   display: grid;
   place-items: center;
   cursor: pointer;
   flex-shrink: 0;
+  overflow: visible;
+  box-shadow: 0 0 14px rgba(var(--demo-accent-rgb), 0.18);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
 }
 
-.spa-search-mag-ring {
+.spa-search-mag-btn::before {
+  content: '';
   position: absolute;
-  inset: -2px;
-  border-radius: 999px;
-  border: 1.5px dashed rgba(var(--demo-accent-rgb), 0.55);
-  animation: mrOrbSpin 7s linear infinite;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(from 0deg, rgba(56, 189, 248, 0.9), transparent 36%, rgba(224, 139, 79, 0.8) 68%, transparent 88%, rgba(56, 189, 248, 0.9));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: brandOrbSpin 5.5s linear infinite;
+  opacity: 0.78;
   pointer-events: none;
+  z-index: 2;
+}
+
+.spa-search-mag-btn:hover {
+  transform: scale(1.07) rotate(-2deg);
+  box-shadow: 0 0 22px rgba(var(--demo-accent-rgb), 0.42);
 }
 
 .spa-search-mag-icon {
+  position: relative;
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+  animation: brandLogoFloat 4.8s ease-in-out infinite;
   transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .spa-search-mag-btn:hover .spa-search-mag-icon,
 .spa-universal-search.is-expanded .spa-search-mag-icon {
-  transform: scale(1.12) rotate(-14deg);
+  transform: perspective(220px) scale(1.1) rotate(-12deg);
 }
 
 .spa-search-expand {
@@ -1765,42 +1786,72 @@
 
 .spa-settings-btn {
   position: relative;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border-radius: 999px;
-  border: 0;
-  background: rgba(var(--demo-accent-rgb), 0.14);
-  color: var(--demo-accent-text, var(--demo-accent));
+  width: 38px;
+  height: 38px;
+  padding: 3px;
+  border-radius: 11px;
+  border: 1px solid rgba(var(--demo-accent-rgb), 0.36);
+  background: transparent;
+  color: var(--demo-text);
   display: grid;
   place-items: center;
   cursor: pointer;
   flex-shrink: 0;
+  overflow: visible;
+  box-shadow: 0 0 14px rgba(var(--demo-accent-rgb), 0.18);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
 }
 
-.spa-settings-ring {
+.spa-settings-btn::before {
+  content: '';
   position: absolute;
-  inset: -2px;
-  border-radius: 999px;
-  border: 1.5px dashed rgba(var(--demo-accent-rgb), 0.55);
-  animation: mrOrbSpin 7s linear infinite reverse;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(from 0deg, rgba(56, 189, 248, 0.9), transparent 36%, rgba(224, 139, 79, 0.8) 68%, transparent 88%, rgba(56, 189, 248, 0.9));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: brandOrbSpin 5.5s linear infinite;
+  opacity: 0.78;
   pointer-events: none;
+  z-index: 2;
+}
+
+.spa-settings-btn:hover {
+  transform: scale(1.07) rotate(-2deg);
+  box-shadow: 0 0 22px rgba(var(--demo-accent-rgb), 0.42);
 }
 
 .spa-settings-gear {
+  position: relative;
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+  animation: brandLogoFloat 4.8s ease-in-out infinite;
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .spa-settings-btn:hover .spa-settings-gear {
-  transform: rotate(90deg) scale(1.12);
+  transform: perspective(220px) scale(1.1) rotate(90deg);
+}
+
+.spa-icon-workflow-stroke {
+  stroke: var(--demo-accent, #38bdf8);
+  stroke-dasharray: 22 72;
+  filter: drop-shadow(0 0 4px var(--demo-accent, #38bdf8)) drop-shadow(0 0 8px #0ea5e9);
+  animation: mrWorkflowCurrent 4.2s linear infinite;
 }
 
 body.ui-calm .brand-logo-animated::before,
 body.ui-calm .demo-brand-mark::before,
 body.ui-calm .brand-logo-frame img,
 body.ui-calm .brand-mark-animated,
-body.ui-calm .spa-search-mag-ring,
-body.ui-calm .spa-settings-ring,
+body.ui-calm .spa-search-mag-btn::before,
+body.ui-calm .spa-settings-btn::before,
+body.ui-calm .spa-search-mag-icon,
+body.ui-calm .spa-settings-gear,
+body.ui-calm .spa-icon-workflow-stroke,
 body.ui-calm .mineriot-menu-ring,
 body.ui-calm .mineriot-menu-img,
 body.ui-calm .hero-3d-cube,

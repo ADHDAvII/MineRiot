@@ -46,27 +46,56 @@ const BrandVectorBackdrop: React.FC = () => (
     preserveAspectRatio="xMidYMid slice"
     aria-hidden="true"
   >
-    <path className="brand-pcb-trace" d="M 0 38 H 120 L 155 68 H 285" />
-    <path className="brand-pcb-pulse" d="M 0 38 H 120 L 155 68 H 285" />
-    <path className="brand-pcb-trace is-copper" d="M 0 92 H 95 L 130 118 H 265" />
-    <path className="brand-pcb-pulse is-copper" d="M 0 92 H 95 L 130 118 H 265" />
-    <path className="brand-pcb-trace" d="M 20 145 H 145 L 185 110 H 300" />
-    <circle className="brand-pcb-node" cx="120" cy="38" r="3.2" />
-    <circle className="brand-pcb-node is-copper" cx="95" cy="92" r="3.2" />
-    <circle className="brand-pcb-node" cx="145" cy="145" r="3" />
-    <path className="brand-pcb-trace" d="M 1000 42 H 875 L 835 72 H 715" />
-    <path className="brand-pcb-pulse" d="M 1000 42 H 875 L 835 72 H 715" />
-    <path className="brand-pcb-trace is-copper" d="M 1000 96 H 895 L 855 122 H 735" />
-    <path className="brand-pcb-pulse is-copper" d="M 1000 96 H 895 L 855 122 H 735" />
-    <path className="brand-pcb-trace" d="M 980 146 H 850 L 810 112 H 705" />
-    <circle className="brand-pcb-node" cx="875" cy="42" r="3.2" />
-    <circle className="brand-pcb-node is-copper" cx="895" cy="96" r="3.2" />
-    <circle className="brand-pcb-node" cx="850" cy="146" r="3" />
+    {/* Left Illustrative PCB Bus converging to Center M */}
+    <path className="brand-pcb-trace" d="M 0 22 H 150 L 185 48 H 345 L 372 64 H 460" />
+    <path className="brand-pcb-pulse" d="M 0 22 H 150 L 185 48 H 345 L 372 64 H 460" />
+    <path className="brand-pcb-trace" d="M 0 48 H 105 L 145 72 H 310 L 348 80 H 462" />
+    <path className="brand-pcb-pulse is-fast is-delay-1" d="M 0 48 H 105 L 145 72 H 310 L 348 80 H 462" />
+    <path className="brand-pcb-trace is-copper" d="M 0 74 H 85 L 122 92 H 280 L 318 88 H 458" />
+    <path className="brand-pcb-pulse is-copper" d="M 0 74 H 85 L 122 92 H 280 L 318 88 H 458" />
+    <path className="brand-pcb-trace" d="M 0 94 H 135 L 165 112 H 335 L 368 98 H 462" />
+    <path className="brand-pcb-pulse is-delay-2" d="M 0 94 H 135 L 165 112 H 335 L 368 98 H 462" />
+    <path className="brand-pcb-trace is-copper" d="M 0 118 H 95 L 138 136 H 295 L 336 116 H 460" />
+    <path className="brand-pcb-pulse is-copper is-fast is-delay-1" d="M 0 118 H 95 L 138 136 H 295 L 336 116 H 460" />
+    <path className="brand-pcb-trace" d="M 0 144 H 165 L 205 124 H 370 L 405 132 H 465" />
+    <path className="brand-pcb-pulse is-fast" d="M 0 144 H 165 L 205 124 H 370 L 405 132 H 465" />
+    <path className="brand-pcb-trace is-copper" d="M 25 166 H 195 L 235 144 H 395 L 430 142 H 468" />
+    <path className="brand-pcb-pulse is-copper is-delay-2" d="M 25 166 H 195 L 235 144 H 395 L 430 142 H 468" />
+    <circle className="brand-pcb-node" cx="150" cy="22" r="3" />
+    <circle className="brand-pcb-node" cx="310" cy="72" r="3" />
+    <circle className="brand-pcb-node is-copper" cx="122" cy="92" r="3.2" />
+    <circle className="brand-pcb-node" cx="335" cy="112" r="3.2" />
+    <circle className="brand-pcb-node" cx="460" cy="64" r="3.4" />
+    <circle className="brand-pcb-node is-copper" cx="458" cy="88" r="3.4" />
+    <circle className="brand-pcb-node" cx="465" cy="132" r="3.4" />
+
+    {/* Right Mirrored Illustrative PCB Bus converging to Center M */}
+    <path className="brand-pcb-trace" d="M 1000 22 H 850 L 815 48 H 655 L 628 64 H 540" />
+    <path className="brand-pcb-pulse" d="M 1000 22 H 850 L 815 48 H 655 L 628 64 H 540" />
+    <path className="brand-pcb-trace" d="M 1000 48 H 895 L 855 72 H 690 L 652 80 H 538" />
+    <path className="brand-pcb-pulse is-fast is-delay-1" d="M 1000 48 H 895 L 855 72 H 690 L 652 80 H 538" />
+    <path className="brand-pcb-trace is-copper" d="M 1000 74 H 915 L 878 92 H 720 L 682 88 H 542" />
+    <path className="brand-pcb-pulse is-copper" d="M 1000 74 H 915 L 878 92 H 720 L 682 88 H 542" />
+    <path className="brand-pcb-trace" d="M 1000 94 H 865 L 835 112 H 665 L 632 98 H 538" />
+    <path className="brand-pcb-pulse is-delay-2" d="M 1000 94 H 865 L 835 112 H 665 L 632 98 H 538" />
+    <path className="brand-pcb-trace is-copper" d="M 1000 118 H 905 L 862 136 H 705 L 664 116 H 540" />
+    <path className="brand-pcb-pulse is-copper is-fast is-delay-1" d="M 1000 118 H 905 L 862 136 H 705 L 664 116 H 540" />
+    <path className="brand-pcb-trace" d="M 1000 144 H 835 L 795 124 H 630 L 595 132 H 535" />
+    <path className="brand-pcb-pulse is-fast" d="M 1000 144 H 835 L 795 124 H 630 L 595 132 H 535" />
+    <path className="brand-pcb-trace is-copper" d="M 975 166 H 805 L 765 144 H 605 L 570 142 H 532" />
+    <path className="brand-pcb-pulse is-copper is-delay-2" d="M 975 166 H 805 L 765 144 H 605 L 570 142 H 532" />
+    <circle className="brand-pcb-node" cx="850" cy="22" r="3" />
+    <circle className="brand-pcb-node" cx="690" cy="72" r="3" />
+    <circle className="brand-pcb-node is-copper" cx="878" cy="92" r="3.2" />
+    <circle className="brand-pcb-node" cx="665" cy="112" r="3.2" />
+    <circle className="brand-pcb-node" cx="540" cy="64" r="3.4" />
+    <circle className="brand-pcb-node is-copper" cx="542" cy="88" r="3.4" />
+    <circle className="brand-pcb-node" cx="535" cy="132" r="3.4" />
   </svg>
 );
 
 /**
- * Multi-theme crisp vector PCB MINERIOT wordmark banner (Titanium M + Cyan/Copper PCB).
+ * Multi-theme crisp vector PCB MINERIOT emblem banner (Centered Titanium M + Cyan/Copper PCB).
  */
 export const BrandBanner: React.FC<BrandBannerProps> = ({ className = '', shine = true }) => {
   return (
@@ -81,16 +110,13 @@ export const BrandBanner: React.FC<BrandBannerProps> = ({ className = '', shine 
           <BrandMark />
           <BrandWorkflowOverlay />
         </div>
-        <div className="brand-vector-copy">
-          <strong className="brand-vector-title mineriot-metal-name">MINERIOT</strong>
-        </div>
       </div>
     </div>
   );
 };
 
 /**
- * Widescreen vector PCB cover artwork for hero headers & backdrops across all themes.
+ * Widescreen vector PCB cover artwork with centered animated M emblem across all themes.
  */
 export const BrandCover: React.FC<BrandCoverProps> = ({ className = '', shine = true }) => {
   return (
@@ -104,9 +130,6 @@ export const BrandCover: React.FC<BrandCoverProps> = ({ className = '', shine = 
         <div className="brand-vector-emblem is-cover" aria-hidden="true">
           <BrandMark />
           <BrandWorkflowOverlay />
-        </div>
-        <div className="brand-vector-copy">
-          <strong className="brand-vector-title mineriot-metal-name">MINERIOT</strong>
         </div>
       </div>
     </div>
